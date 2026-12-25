@@ -125,7 +125,9 @@
               <option value="ocean">Oceanic Slate</option>
               <option value="matcha">Kyoto Matcha</option>
             </optgroup>
-            <optgroup label="Dark Editions">
+            <optgroup label="Signature &amp; Dark">
+              <option value="pixel">Pixel 32-Bit</option>
+              <option value="cyberpunk">Cyberpunk</option>
               <option value="obsidian">Obsidian Gold</option>
               <option value="amoled">AMOLED Pure</option>
             </optgroup>
@@ -206,7 +208,7 @@
           </div>
 
           <figure class="hero-media" aria-hidden="true">
-            <img src="assets/hero-editorial.jpg" alt="" class="feature-img" loading="eager" decoding="async">
+            <img src="assets/hero-editorial.jpg" alt="" id="heroMediaImg" class="feature-img" loading="eager" decoding="async">
             <div class="hero-media-scrim"></div>
           </figure>
         </div>
@@ -347,6 +349,15 @@
       <!-- Hidden editorial images referenced when building standalone PDF reports -->
       <img src="assets/report-savings.jpg" alt="" id="reportSavingsAsset" hidden>
       <img src="assets/report-verified.jpg" alt="" id="reportVerifiedAsset" hidden>
+      <img src="assets/theme-pixel-hero.jpg" alt="" id="pixelHeroAsset" hidden>
+      <img src="assets/theme-pixel-banner.jpg" alt="" id="pixelBannerAsset" hidden>
+      <img src="assets/theme-cyberpunk-hero.jpg" alt="" id="cyberHeroAsset" hidden>
+      <img src="assets/theme-cyberpunk-banner.jpg" alt="" id="cyberBannerAsset" hidden>
+      <img src="assets/hero-editorial.jpg" alt="" id="defaultHeroAsset" hidden>
+      <img src="assets/feature-scanner.jpg" alt="" id="defaultScannerBannerAsset" hidden>
+      <img src="assets/feature-analytics.jpg" alt="" id="defaultAnalyticsBannerAsset" hidden>
+      <img src="assets/feature-goals.jpg" alt="" id="defaultGoalsBannerAsset" hidden>
+      <img src="assets/feature-advisor.jpg" alt="" id="defaultAdvisorBannerAsset" hidden>
 
       <!-- Generated Visual Expense & Savings Report -->
       <div id="stmtReportWrap" class="stmt-report-wrap" data-panel="scanner" hidden>
@@ -486,7 +497,7 @@
       <!-- ================================================================ -->
 
       <section class="feature-banner" data-panel="analytics" aria-label="Analytics overview">
-        <img src="assets/feature-analytics.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <img src="assets/feature-analytics.jpg" alt="" id="analyticsBannerImg" class="feature-banner-img" loading="lazy" decoding="async">
         <div class="feature-banner-overlay"></div>
         <div class="feature-banner-copy">
           <p class="banner-eyebrow">Analytics</p>
@@ -591,7 +602,7 @@
       <!-- ================================================================ -->
 
       <section class="feature-banner" data-panel="goals" aria-label="Budgets and savings goals">
-        <img src="assets/feature-goals.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <img src="assets/feature-goals.jpg" alt="" id="goalsBannerImg" class="feature-banner-img" loading="lazy" decoding="async">
         <div class="feature-banner-overlay"></div>
         <div class="feature-banner-copy">
           <p class="banner-eyebrow">Planning</p>
@@ -640,7 +651,7 @@
       <!-- ================================================================ -->
 
       <section class="feature-banner" data-panel="studio" aria-label="Assistant and settings">
-        <img src="assets/feature-advisor.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <img src="assets/feature-advisor.jpg" alt="" id="advisorBannerImg" class="feature-banner-img" loading="lazy" decoding="async">
         <div class="feature-banner-overlay"></div>
         <div class="feature-banner-copy">
           <p class="banner-eyebrow">Guidance &amp; Appearance</p>

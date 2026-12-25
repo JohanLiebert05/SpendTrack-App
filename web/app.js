@@ -206,7 +206,7 @@ const CATEGORIES = [
 ];
 const categoryIndex = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
 
-/* ------------------------------------------------------- 12 curated themes */
+/* ------------------------------------------------------- 14 curated themes */
 const THEME_CATALOG = [
   /* Core & Editorial */
   { id: 'mercury',   name: 'Mercury',       tier: 'Core',      desc: 'Crisp slate & cobalt blue',      bgL: '#f4f5f7', bgD: '#0b0d11', c1: '#1d4ed8', c2: '#111827', c3: '#047857' },
@@ -220,7 +220,9 @@ const THEME_CATALOG = [
   { id: 'espresso',  name: 'Espresso',      tier: 'Craft',     desc: 'Saddle amber & oat linen',       bgL: '#f3ece3', bgD: '#130e0b', c1: '#8f471a', c2: '#d99b66', c3: '#231812' },
   { id: 'ocean',     name: 'Oceanic Slate', tier: 'Calm',      desc: 'Coastal mist & deep teal',       bgL: '#edf3f5', bgD: '#071318', c1: '#0f766e', c2: '#2dd4bf', c3: '#0e222a' },
   { id: 'matcha',    name: 'Kyoto Matcha',  tier: 'Botanical', desc: 'Washi paper & muted pine',       bgL: '#f1f0e8', bgD: '#101511', c1: '#345e3b', c2: '#86b88d', c3: '#1e2920' },
-  /* Dark Editions */
+  /* Signature & Dark Editions */
+  { id: 'pixel',     name: 'Pixel 32-Bit',  tier: 'Signature', desc: 'Tactile cartridge & pixel art',  bgL: '#ede7d9', bgD: '#11131a', c1: '#c2410c', c2: '#f0b429', c3: '#156e3f' },
+  { id: 'cyberpunk', name: 'Cyberpunk',     tier: 'Signature', desc: 'Obsidian grid & electric cyan',  bgL: '#070a0f', bgD: '#070a0f', c1: '#00d4e8', c2: '#facc15', c3: '#39e58c', locked: 'Cyber' },
   { id: 'obsidian',  name: 'Obsidian Gold', tier: 'Dark',      desc: 'Matte charcoal & champagne',     bgL: '#0b0b0d', bgD: '#0b0b0d', c1: '#d4af5a', c2: '#2a2722', c3: '#f5f2eb', locked: 'Dark' },
   { id: 'amoled',    name: 'AMOLED Pure',   tier: 'AMOLED',    desc: 'True black high-contrast UI',    bgL: '#000000', bgD: '#000000', c1: '#38bdf8', c2: '#16161b', c3: '#f4f4f6', locked: 'AMOLED' },
 ];
@@ -228,9 +230,9 @@ const THEME_CATALOG = [
 const LEGACY_THEME_MAP = {
   classic: 'mercury', executive: 'mercury', liquid: 'nordic',
   expressive: 'editorial', sakura: 'editorial',
-  pixel: 'swiss', monaco: 'banker',
+  monaco: 'banker',
   solar: 'obsidian', velvet: 'obsidian', amethyst: 'ocean',
-  intergalactic: 'amoled', blackhole: 'amoled', aurora: 'amoled', synthwave: 'amoled', cyberpunk: 'amoled',
+  intergalactic: 'amoled', blackhole: 'amoled', aurora: 'cyberpunk', synthwave: 'cyberpunk',
 };
 
 const VALID_FLAVORS = THEME_CATALOG.map(t => t.id);
@@ -3048,12 +3050,48 @@ function initTheme() {
   applyFlavor(normalizeFlavor(prefs.flavor));
   applyMode(prefs.mode || (sysDark ? 'dark' : 'light'));
 }
+function applyThemeArtwork(flavor) {
+  const srcOf = (id, fallback) => {
+    const el = $(id);
+    return (el && el.getAttribute && el.getAttribute('src')) || fallback;
+  };
+  const setImg = (targetId, src) => {
+    const el = $(targetId);
+    if (el && src && el.setAttribute) el.setAttribute('src', src);
+  };
+  if (flavor === 'pixel') {
+    const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
+    const dayHero = srcOf('pixelHeroAsset', 'assets/theme-pixel-hero.jpg');
+    const nightTerrace = srcOf('pixelBannerAsset', 'assets/theme-pixel-banner.jpg');
+    setImg('heroMediaImg', isDark ? nightTerrace : dayHero);
+    setImg('scannerBannerImg', nightTerrace);
+    setImg('analyticsBannerImg', nightTerrace);
+    setImg('goalsBannerImg', nightTerrace);
+    setImg('advisorBannerImg', nightTerrace);
+  } else if (flavor === 'cyberpunk') {
+    const h = srcOf('cyberHeroAsset', 'assets/theme-cyberpunk-hero.jpg');
+    const b = srcOf('cyberBannerAsset', 'assets/theme-cyberpunk-banner.jpg');
+    setImg('heroMediaImg', h);
+    setImg('scannerBannerImg', b);
+    setImg('analyticsBannerImg', b);
+    setImg('goalsBannerImg', b);
+    setImg('advisorBannerImg', b);
+  } else {
+    setImg('heroMediaImg', srcOf('defaultHeroAsset', 'assets/hero-editorial.jpg'));
+    setImg('scannerBannerImg', srcOf('defaultScannerBannerAsset', 'assets/feature-scanner.jpg'));
+    setImg('analyticsBannerImg', srcOf('defaultAnalyticsBannerAsset', 'assets/feature-analytics.jpg'));
+    setImg('goalsBannerImg', srcOf('defaultGoalsBannerAsset', 'assets/feature-goals.jpg'));
+    setImg('advisorBannerImg', srcOf('defaultAdvisorBannerAsset', 'assets/feature-advisor.jpg'));
+  }
+}
+
 function applyFlavor(flavor) {
   flavor = normalizeFlavor(flavor);
   document.documentElement.setAttribute('data-theme', flavor);
   prefs.flavor = flavor;
   savePrefs();
   if (els.themeSelect) els.themeSelect.value = flavor;
+  applyThemeArtwork(flavor);
   applyMode(prefs.mode || (document.documentElement.getAttribute('data-mode') === 'dark' ? 'dark' : 'light'));
 }
 function applyMode(mode) {
@@ -3078,6 +3116,7 @@ function applyMode(mode) {
   }
   prefs.mode = mode;
   savePrefs();
+  applyThemeArtwork(prefs.flavor);
   syncThemeSystemBars();
   renderThemeGallery();
 }
@@ -3701,6 +3740,7 @@ function renderStatementReport() {
       statedDebits: stmtState.statedDebits,
       statedCredits: stmtState.statedCredits,
       duplicatesSkipped: stmtState.duplicatesSkipped,
+      fileReconciliations: stmtState.fileReconciliations,
     });
   }
   const sumData = stmtState.summary;
@@ -3733,11 +3773,12 @@ function renderStatementReport() {
   if (s.sourceBadge) s.sourceBadge.textContent = stmtState.sourceApp || 'Statement';
 
   const hasIssues = sumData.needsReviewCount > 0 || !sumData.reconciled;
+  const hasStatedAny = sumData.statedDebits != null || sumData.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
   if (s.verifyBadge) {
     s.verifyBadge.className = 'status-pill ' + (hasIssues ? 'is-warn' : 'is-good');
     s.verifyBadge.textContent = sumData.needsReviewCount > 0
       ? `Review ${sumData.needsReviewCount} flagged`
-      : (sumData.statedDebits != null ? (sumData.reconciled ? 'Reconciled' : 'Check totals') : 'Source verified');
+      : (hasStatedAny ? (sumData.reconciled ? 'Reconciled' : 'Check totals') : 'Source verified');
   }
   if (s.heroPhoto) {
     const assetEl = hasIssues ? $('reportSavingsAsset') : $('reportVerifiedAsset');
@@ -3784,10 +3825,12 @@ function renderStatementReport() {
       { lbl: 'Needs review', val: String(sumData.needsReviewCount), cls: sumData.needsReviewCount ? 'is-warn' : 'is-ok' },
       {
         lbl: 'PDF reconciliation',
-        val: sumData.statedDebits != null
-          ? (sumData.reconciled ? 'Exact match' : `Diff ${stmtFmt(sumData.debitDiff || 0)}`)
+        val: hasStatedAny
+          ? (sumData.reconciled
+            ? ((sumData.statedDebits != null && sumData.statedCredits != null) ? 'Sent & Recv match' : 'Exact match')
+            : `Dr ${stmtFmt(sumData.debitDiff || 0)}${sumData.creditDiff ? ' · Cr ' + stmtFmt(sumData.creditDiff) : ''}`)
           : 'No stated total',
-        cls: sumData.statedDebits != null ? (sumData.reconciled ? 'is-ok' : 'is-warn') : '',
+        cls: hasStatedAny ? (sumData.reconciled ? 'is-ok' : 'is-warn') : '',
       },
     ];
     for (const it of auditItems) {
@@ -4047,10 +4090,10 @@ function renderStatementReport() {
 
 function exportStatementReportCsv() {
   if (!stmtState || !stmtState.transactions.length) return;
-  const rows = [['Date', 'Type', 'Merchant/Party', 'Category', 'Classification', 'Amount', 'Currency', 'Status', 'Confidence', 'UTR', 'Included', 'SourceFile', 'SourceEvidence']];
+  const rows = [['Date', 'Time', 'Type', 'Merchant/Party', 'Category', 'Classification', 'Amount', 'Currency', 'Status', 'Confidence', 'UTR', 'Included', 'SourceFile', 'SourceEvidence']];
   for (const r of stmtState.transactions) {
     rows.push([
-      r.date || '', r.type === 'income' ? 'Income' : 'Expense', r.party || '', r.category || '',
+      r.date || '', r.time || '', r.type === 'income' ? 'Income' : 'Expense', r.party || '', r.category || '',
       r.intent || '', r.amount.toFixed(2), stmtState.currency || prefs.currency,
       r.status || 'SUCCESS', r.confidence || 'high', r.utr || '',
       r.include ? 'YES' : 'NO', r.sourceFile || '', r.evidence || '',
@@ -4076,6 +4119,7 @@ function exportStatementReportPdf() {
   const donutSvg = buildInlineDonutSvgString(sd.categories, sd.totalExpense);
   const includedRows = stmtState.transactions.filter(r => r.include);
 
+  const pdfHasStated = sd.statedDebits != null || sd.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stmtState.sourceApp)} Statement Analysis</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 28px; line-height: 1.45; font-size: 12.5px; }
@@ -4120,7 +4164,7 @@ function exportStatementReportPdf() {
     <span><strong>Self-transfers skipped:</strong> ${sd.selfTransferCount}</span>
     <span><strong>Duplicates removed:</strong> ${sd.duplicatesSkipped}</span>
     <span><strong>Needs review:</strong> ${sd.needsReviewCount}</span>
-    <span><strong>Reconciliation:</strong> ${sd.statedDebits != null ? (sd.reconciled ? 'Exact match' : 'Diff ' + stmtFmt(sd.debitDiff || 0)) : 'No stated total in PDF'}</span>
+    <span><strong>Reconciliation:</strong> ${pdfHasStated ? (sd.reconciled ? 'Exact match' : 'Diff Dr ' + stmtFmt(sd.debitDiff || 0) + (sd.creditDiff ? ' / Cr ' + stmtFmt(sd.creditDiff) : '')) : 'No stated total in PDF'}</span>
   </div>
   <div class="grid2">
     <div class="panel">
@@ -4141,7 +4185,7 @@ function exportStatementReportPdf() {
   </div>
   <h3>Itemized Verified Transactions (${includedRows.length})</h3>
   <table><thead><tr><th>Date</th><th>Type</th><th>Merchant</th><th>Category</th><th>UTR</th><th class="num">Amount</th></tr></thead><tbody>
-    ${includedRows.map(r => `<tr><td>${escapeHtml(r.date || '—')}</td><td>${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
+    ${includedRows.map(r => `<tr><td>${escapeHtml(r.date || '—')}${r.time ? ' ' + escapeHtml(r.time) : ''}</td><td>${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
   </tbody></table>
   <p style="margin-top:16px;font-size:10.5px;color:#6b7280">Generated 100% locally by SpendTrack. Every line reflects verbatim text extracted from the source PDF or screenshot.</p>
   </body></html>`;

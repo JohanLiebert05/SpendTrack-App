@@ -629,6 +629,211 @@
   --scrim-bg: rgba(0, 0, 0, 0.90);
 }
 
+/* 13. Pixel (Boutique 32-bit tactile cartridge — Light: Warm Paper, Dark: Midnight CRT Amber) */
+:root[data-theme="pixel"] {
+  color-scheme: light;
+  --bg: #ede7d9;
+  --surface: #fbf8f0;
+  --surface-subtle: #e5dece;
+  --surface-hover: #dad1be;
+  --ink-1: #1b1815;
+  --ink-2: #4a433a;
+  --ink-3: #60574b;
+  --border: #c6bca8;
+  --border-strong: #1b1815;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-ink: #fffaf5;
+  --accent-soft: #fae5d8;
+  --bar-fill: #c2410c;
+  --positive: #156e3f;
+  --positive-soft: #e0f2e7;
+  --warning: #8c5206;
+  --warning-soft: #f9ecd1;
+  --danger: #b42318;
+  --danger-soft: #fbe6e3;
+  --font-display: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 3px;
+  --radius-inner: 2px;
+  --radius-ctrl: 2px;
+  --radius-bar: 0px;
+  --radius-pill: 3px;
+  --shadow-card: 3px 3px 0 #1b1815;
+  --shadow-pop: 5px 5px 0 #1b1815;
+  --scrim-bg: rgba(237, 231, 217, 0.90);
+}
+:root[data-theme="pixel"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #11131a;
+  --surface: #1b1f2b;
+  --surface-subtle: #242938;
+  --surface-hover: #2d3446;
+  --ink-1: #f5eedb;
+  --ink-2: #c6bfa9;
+  --ink-3: #96907c;
+  --border: #343b4e;
+  --border-strong: #f0b429;
+  --accent: #f0b429;
+  --accent-hover: #f7c754;
+  --accent-ink: #1a1203;
+  --accent-soft: #31260f;
+  --bar-fill: #f0b429;
+  --positive: #4ade80;
+  --positive-soft: #102a1a;
+  --warning: #fbbf24;
+  --warning-soft: #2f240b;
+  --danger: #f87171;
+  --danger-soft: #321619;
+  --font-display: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 3px;
+  --radius-inner: 2px;
+  --radius-ctrl: 2px;
+  --radius-bar: 0px;
+  --radius-pill: 3px;
+  --shadow-card: 3px 3px 0 #07080d;
+  --shadow-pop: 5px 5px 0 #07080d;
+  --scrim-bg: rgba(17, 19, 26, 0.90);
+}
+
+/* 14. Cyberpunk (Always-Dark Neo-Tokyo Obsidian & Electric Cyan — zero rainbow slop) */
+:root[data-theme="cyberpunk"][data-mode] {
+  color-scheme: dark;
+  --bg: #070a0f;
+  --surface: #0e141d;
+  --surface-subtle: #141d29;
+  --surface-hover: #1b2738;
+  --ink-1: #e6f6ff;
+  --ink-2: #a5bdd0;
+  --ink-3: #7f99ae;
+  --border: #1d2c3e;
+  --border-strong: #00d4e8;
+  --accent: #00d4e8;
+  --accent-hover: #52e9f7;
+  --accent-ink: #03151a;
+  --accent-soft: #092933;
+  --bar-fill: #00d4e8;
+  --positive: #39e58c;
+  --positive-soft: #08291a;
+  --warning: #facc15;
+  --warning-soft: #2b2307;
+  --danger: #ff5c7c;
+  --danger-soft: #33101a;
+  --series-1: #00d4e8;
+  --series-2: #facc15;
+  --series-3: #39e58c;
+  --series-4: #ff5c7c;
+  --series-5: #a78bfa;
+  --series-6: #fb923c;
+  --series-7: #38bdf8;
+  --series-8: #f472b6;
+  --font-display: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 6px;
+  --radius-inner: 4px;
+  --radius-ctrl: 4px;
+  --radius-bar: 2px;
+  --shadow-card: inset 0 1px 0 rgba(0, 212, 232, 0.18), 0 4px 16px rgba(0, 0, 0, 0.48);
+  --shadow-pop: inset 0 1px 0 rgba(0, 212, 232, 0.30), 0 18px 48px rgba(0, 0, 0, 0.72);
+  --scrim-bg: rgba(7, 10, 15, 0.90);
+}
+
+/* Signature visual polish for Pixel & Cyberpunk (compositor-safe, 120Hz smooth) */
+:root[data-theme="pixel"] body {
+  background-image: radial-gradient(rgba(27, 24, 21, 0.085) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+:root[data-theme="pixel"][data-mode="dark"] body {
+  background-image: radial-gradient(rgba(240, 180, 41, 0.09) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+:root[data-theme="pixel"] .card {
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme="pixel"] .primary-btn {
+  border: 2px solid var(--border-strong);
+  box-shadow: 2px 2px 0 var(--border-strong);
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+:root[data-theme="pixel"] .primary-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-strong);
+}
+:root[data-theme="pixel"] .ghost-btn,
+:root[data-theme="pixel"] .icon-btn,
+:root[data-theme="pixel"] .select,
+:root[data-theme="pixel"] .text-input {
+  border-width: 1.5px;
+  border-color: var(--border-strong);
+}
+:root[data-theme="pixel"] .hero-number,
+:root[data-theme="pixel"] .stmt-kpi-val,
+:root[data-theme="pixel"] .cf-val {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+:root[data-theme="pixel"] .feature-img,
+:root[data-theme="pixel"] .feature-banner-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+:root[data-theme="cyberpunk"] body {
+  background-image:
+    linear-gradient(rgba(0, 212, 232, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 232, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+:root[data-theme="cyberpunk"] .card {
+  border: 1px solid var(--border);
+  border-top-color: rgba(0, 212, 232, 0.34);
+  box-shadow: var(--shadow-card);
+}
+:root[data-theme="cyberpunk"] .hero-card {
+  border-color: rgba(0, 212, 232, 0.28);
+  box-shadow: inset 0 1px 0 rgba(0, 212, 232, 0.35), 0 8px 30px rgba(0, 0, 0, 0.56);
+}
+:root[data-theme="cyberpunk"] .hero-number,
+:root[data-theme="cyberpunk"] .stmt-kpi-val {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  color: #f0fbff;
+}
+:root[data-theme="cyberpunk"] .ws-tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+:root[data-theme="cyberpunk"] .primary-btn {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(82, 233, 247, 0.5);
+  box-shadow: 0 0 14px rgba(0, 212, 232, 0.16);
+}
+:root[data-theme="cyberpunk"] .primary-btn:hover {
+  box-shadow: 0 0 20px rgba(0, 212, 232, 0.28);
+}
+:root[data-theme="cyberpunk"] .brand-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(0, 212, 232, 0.45);
+}
+:root[data-theme="cyberpunk"] .hero-media-scrim {
+  background: linear-gradient(90deg, var(--surface) 0%, rgba(14, 20, 29, 0.28) 22%, rgba(14, 20, 29, 0) 50%);
+}
+:root[data-theme="pixel"][data-mode="dark"] .hero-media-scrim {
+  background: linear-gradient(90deg, var(--surface) 0%, rgba(27, 31, 43, 0.25) 20%, rgba(27, 31, 43, 0) 48%);
+}
+:root[data-theme="cyberpunk"] .eyebrow,
+:root[data-theme="cyberpunk"] .hero-label,
+:root[data-theme="cyberpunk"] .cf-label,
+:root[data-theme="cyberpunk"] .stmt-kpi-lbl {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
 /* ==========================================================================
    Base Reset & 120Hz Compositor Optimization
    ========================================================================== */

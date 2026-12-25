@@ -202,21 +202,21 @@ assert('payment method distribution rendered', (document.getElementById('payment
 assert('sample savings goals populated', (document.getElementById('goalsList').children || []).length === 2);
 assert('sample recurring bills populated', (document.getElementById('recurringList').children || []).length === 2);
 
-/* 3. All 12 curated themes + legacy migration */
-const ALL_12_THEMES = [
+/* 3. All 14 curated themes + legacy migration */
+const ALL_14_THEMES = [
   'mercury', 'editorial', 'swiss', 'graphite', 'nordic',
   'banker', 'titanium', 'espresso', 'ocean', 'matcha',
-  'obsidian', 'amoled'
+  'pixel', 'cyberpunk', 'obsidian', 'amoled'
 ];
-assert('Theme gallery renders all 12 curated theme cards', (document.getElementById('themeGalleryGrid').children || []).length === 12);
+assert('Theme gallery renders all 14 curated theme cards', (document.getElementById('themeGalleryGrid').children || []).length === 14);
 const themeSelect = document.getElementById('themeSelect');
 const docEl = document.documentElement;
-for (const th of ALL_12_THEMES) {
+for (const th of ALL_14_THEMES) {
   themeSelect.value = th;
   themeSelect.dispatchEvent({ type: 'change' });
   assert(`theme "${th}" activates cleanly`, docEl.getAttribute('data-theme') === th);
 }
-for (const locked of ['obsidian', 'amoled']) {
+for (const locked of ['cyberpunk', 'obsidian', 'amoled']) {
   themeSelect.value = locked;
   themeSelect.dispatchEvent({ type: 'change' });
   assert(`locked dark theme "${locked}" forces dark mode`, docEl.getAttribute('data-mode') === 'dark' && document.getElementById('themeToggle').disabled);

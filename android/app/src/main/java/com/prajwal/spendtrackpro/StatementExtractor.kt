@@ -38,7 +38,7 @@ import kotlin.math.min
  */
 object StatementExtractor {
 
-    private const val MAX_PDF_PAGES = 40
+    private const val MAX_PDF_PAGES = 150
     private const val MAX_IMAGE_DIM = 2400
 
     fun extractAll(context: Context, uris: List<Uri>): JSONObject {
@@ -383,16 +383,20 @@ object StatementExtractor {
         // Extract text lines from BT..ET content blocks
         val lines = mutableListOf<String>()
         val btRe = Regex("BT([\\s\\S]*?)ET")
-        val opRe = Regex("(\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|\\[(?:\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|-?\\d+(?:\\.\\d+)?|\\s)*\\])\\s*(Tj|TJ|'|\\\")|(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(Td|TD)|T\\*")
+        val opRe = Regex("(\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|\\[(?:\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|-?\\d+(?:\\.\\d+)?|\\s)*\\])\\s*(Tj|TJ|'|\\\")|(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(Td|TD)|-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+Tm|T\\*")
 
         for (st in streams) {
             if (!st.contains("BT") || !st.contains("ET")) continue
             for (btMatch in btRe.findAll(st)) {
                 val block = btMatch.groupValues[1]
                 val currentLine = StringBuilder()
+                var prevX: Double? = null
+                var prevY: Double? = null
                 for (op in opRe.findAll(block)) {
                     val operator = op.groupValues[2]
                     val moveOp = op.groupValues[5]
+                    val tmX = op.groupValues[6]
+                    val tmY = op.groupValues[7]
                     if (operator.isNotEmpty()) {
                         val token = op.groupValues[1]
                         val text = decodePdfToken(token, unicodeMap)
@@ -403,13 +407,25 @@ object StatementExtractor {
                             flushLine(currentLine, lines)
                         }
                     } else if (moveOp.isNotEmpty()) {
-                        val dy = op.groupValues[4].toDoubleOrNull() ?: 0.0
                         val dx = op.groupValues[3].toDoubleOrNull() ?: 0.0
+                        val dy = op.groupValues[4].toDoubleOrNull() ?: 0.0
                         if (abs(dy) > 2.5) {
                             flushLine(currentLine, lines)
                         } else if (dx > 8.0 && currentLine.isNotEmpty() && !currentLine.endsWith(" ")) {
                             currentLine.append("  |  ")
                         }
+                        if (prevX != null) prevX = prevX + dx
+                        if (prevY != null) prevY = prevY + dy
+                    } else if (tmX.isNotEmpty() && tmY.isNotEmpty()) {
+                        val x = tmX.toDoubleOrNull() ?: 0.0
+                        val y = tmY.toDoubleOrNull() ?: 0.0
+                        if (prevY != null && abs(y - prevY) > 2.5) {
+                            flushLine(currentLine, lines)
+                        } else if (prevX != null && (x - prevX) > 18.0 && currentLine.isNotEmpty() && !currentLine.endsWith(" ")) {
+                            currentLine.append("  |  ")
+                        }
+                        prevX = x
+                        prevY = y
                     } else {
                         flushLine(currentLine, lines)
                     }

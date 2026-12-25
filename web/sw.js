@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendtrack-v1.2.0-updated';
+const CACHE_NAME = 'spendtrack-v1.2.0-updated-r4';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,11 @@ const ASSETS = [
   './assets/empty-ledger.jpg',
   './assets/feature-scanner.jpg',
   './assets/report-savings.jpg',
-  './assets/report-verified.jpg'
+  './assets/report-verified.jpg',
+  './assets/theme-pixel-hero.jpg',
+  './assets/theme-pixel-banner.jpg',
+  './assets/theme-cyberpunk-hero.jpg',
+  './assets/theme-cyberpunk-banner.jpg'
 ];
 
 self.addEventListener('install', event => {

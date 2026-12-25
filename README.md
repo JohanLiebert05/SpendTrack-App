@@ -69,13 +69,13 @@ Release notes live in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Themes
 
-12 curated themes built on a single semantic token contract. All 176 text, surface, button, and status-pill pairings are checked automatically for WCAG AA contrast (`≥ 4.5:1`):
+14 curated themes built on a single semantic token contract. All text, surface, button, and status-pill pairings are checked automatically for WCAG AA contrast (`≥ 4.5:1`):
 
 | Group | Themes |
 | :--- | :--- |
 | **Core & Editorial** *(Light & Dark)* | Mercury, Editorial, Swiss Ledger, Graphite, Nordic Mist |
 | **Heritage & Craft** *(Light & Dark)* | Private Bank, Titanium, Espresso, Oceanic Slate, Kyoto Matcha |
-| **Dark Editions** | Obsidian Gold, AMOLED Pure |
+| **Signature & Dark** | Pixel 32-Bit *(Light & Dark + custom pixel art)*, Cyberpunk *(obsidian cyan grid + custom renders)*, Obsidian Gold, AMOLED Pure |
 
 ---
 
@@ -93,7 +93,7 @@ SpendTrack-App/
 │   │   └── res/                    # Minimalist adaptive icon, launcher shortcuts, FileProvider
 │   └── keystore.properties.example # Template for local release signing
 ├── web/
-│   ├── assets/                     # Compressed offline editorial JPEG images (8 files, 423 KB)
+│   ├── assets/                     # Compressed offline editorial, pixel & cyberpunk images (12 files, 702 KB)
 │   ├── index.html                  # App markup & inline SVG icons
 │   ├── styles.css                  # Compositor-friendly layout & 12 theme palettes
 │   ├── app.js                      # Ledger logic, forecasting, charts, native bridge hooks

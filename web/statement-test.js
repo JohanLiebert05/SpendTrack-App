@@ -154,4 +154,172 @@ test('Skips auto-selecting rows whose UTR already exists in ledger', () => {
   assert.ok(res.transactions[0].reviewReasons.some(r => /already in/i.test(r)));
 });
 
+// 10. Real PhonePe PDF: same-day duplicate amount with distinct UTRs MUST NOT collide
+test('Keeps distinct PhonePe payments on the same day with same merchant & amount', () => {
+  const lines = [
+    'Transaction Statement for 8553466648',
+    '25 Nov, 2026 - 25 Dec, 2026',
+    'Date Transaction Details Type Amount',
+    'Dec 23, 2026',
+    '08:08 pm',
+    'Paid to BMTC DEBIT ₹18',
+    'Transaction ID T2612232008441411565038',
+    'UTR No. 834127886949',
+    'Paid by XXXXXX3266',
+    'Dec 23, 2026',
+    '05:50 pm',
+    'Paid to BMTC DEBIT ₹18',
+    'Transaction ID T2612231750561725446621',
+    'UTR No. 077691404897',
+    'Paid by XXXXXX3266',
+    'Page 2 of 16',
+    'This is a system generated statement. For any queries, contact us at https://support.phonepe.com/statement.',
+  ];
+  const res = P.analyzeBatch([{ name: 'phonepe_bmtc.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.transactions.length, 2);
+  assert.strictEqual(res.duplicatesSkipped, 0);
+  assert.strictEqual(res.summary.totalExpense, 36);
+  assert.strictEqual(res.transactions[0].party, 'BMTC');
+  assert.strictEqual(res.transactions[0].category, 'Transport');
+  assert.strictEqual(res.transactions[0].time, '20:08');
+  assert.strictEqual(res.transactions[1].time, '17:50');
+});
+
+// 11. Real PhonePe PDF: wrapped multi-line merchant names after "Paid to DEBIT ₹..."
+test('Rejoins wrapped multi-line PhonePe merchant names and strips DEBIT/₹', () => {
+  const lines = [
+    'Transaction Statement for 8553466648',
+    'Dec 14, 2026',
+    '11:44 am',
+    'Paid to DEBIT ₹517',
+    'KALYANA KARNATAKA ROAD TRANSPORT',
+    'CORPORATION',
+    'Transaction ID T2612141144193555859299',
+    'UTR No. 221353883745',
+    'Paid by XXXXXX3266',
+    'Dec 11, 2026',
+    '01:31 pm',
+    'Paid to DEBIT ₹3,087.36',
+    'STATE PROJECT MONITORING UNIT UNIFIED AND',
+    'UNIVERSITY COLLEGE',
+    'Transaction ID T2612111331334221580209',
+    'UTR No. 384224458751',
+    'Paid by XXXXXX3266',
+    'Dec 18, 2026',
+    '09:07 am',
+    'Paid to MADHU MEDICALS DEBIT ₹50',
+    'Transaction ID T2612180907502620188789',
+    'UTR No. 239057564670',
+    'Paid by XXXXXX3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'phonepe_wrap.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.transactions.length, 3);
+  const kk = res.transactions.find(r => r.utr === '221353883745');
+  const sp = res.transactions.find(r => r.utr === '384224458751');
+  const md = res.transactions.find(r => r.utr === '239057564670');
+  assert.strictEqual(kk.party, 'KALYANA KARNATAKA ROAD TRANSPORT CORPORATION');
+  assert.strictEqual(kk.category, 'Transport');
+  assert.strictEqual(sp.party, 'STATE PROJECT MONITORING UNIT UNIFIED AND UNIVERSITY COLLEGE');
+  assert.strictEqual(sp.category, 'Education');
+  assert.strictEqual(md.party, 'MADHU MEDICALS');
+  assert.strictEqual(md.category, 'Health');
+});
+
+// 12. Real Google Pay PDF: Received from block containing "Paid to <Bank> 3266" + header Sent/Received reconciliation
+test('Classifies Google Pay Received from as Income despite Paid to Bank settlement line', () => {
+  const lines = [
+    'Transaction statement',
+    '8553466648, sample@gmail.com',
+    'Note: This statement reflects payments made by you on the Google Pay app. Self transfer payments are not included in the total money paid and',
+    'received. Any payments transactions and activity deleted from your Google Account will not show up in this statement.',
+    'Page 1 of 8',
+    'Transaction statement period',
+    '01 November 2026 - 30 November 2026',
+    'Sent',
+    '₹53.70',
+    'Received',
+    '₹500',
+    'Date & time Transaction details Amount',
+    '02 Nov, 2026',
+    '08:35 AM',
+    'Received from ARJUN V KAMBAR',
+    'UPI Transaction ID: 576469396844',
+    'Paid to Punjab National Bank 3266',
+    '₹300',
+    '04 Nov, 2026',
+    '08:02 PM',
+    'Received from ARJUN VITHAL KAMBAR',
+    'UPI Transaction ID: 633633532467',
+    'Paid to Punjab National Bank 3266',
+    '₹200',
+    '04 Nov, 2026',
+    '08:04 PM',
+    'Paid to Cake Mane',
+    'UPI Transaction ID: 630868008737',
+    'Paid by Punjab National Bank 3266',
+    '₹30',
+    '27 Nov, 2026',
+    '03:35 AM',
+    'Paid to UBER INDIA SYSTEMS PRIVATE LIMITED',
+    'UPI Transaction ID: 669762308114',
+    'Paid by Punjab National Bank 3266',
+    '₹23.70',
+  ];
+  const res = P.analyzeBatch([{ name: 'gpay.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.sourceApp, 'Google Pay');
+  assert.strictEqual(res.transactions.length, 4);
+  assert.strictEqual(res.summary.creditCount, 2);
+  assert.strictEqual(res.summary.totalIncome, 500);
+  assert.strictEqual(res.summary.debitCount, 2);
+  assert.strictEqual(res.summary.totalExpense, 53.7);
+  assert.strictEqual(res.summary.netSavings, 446.3);
+  assert.strictEqual(res.summary.reconciled, true);
+  assert.strictEqual(res.summary.debitDiff, 0);
+  assert.strictEqual(res.summary.creditDiff, 0);
+});
+
+// 13. Combined PhonePe (no stated total) + GPay (with Sent/Received totals) reconciles per-file cleanly
+test('Reconciles combined PhonePe + GPay uploads per-file with zero false mismatch', () => {
+  const ppLines = [
+    'Transaction Statement for 8553466648',
+    'Dec 24, 2026',
+    '08:54 pm',
+    'Paid to Prajwal S DEBIT ₹60',
+    'Transaction ID T2612242054556457121219',
+    'UTR No. 767176819123',
+    'Paid by XXXXXX3266',
+  ];
+  const gpLines = [
+    'Transaction statement period',
+    '01 November 2026 - 30 November 2026',
+    'Sent',
+    '₹30',
+    'Received',
+    '₹300',
+    '02 Nov, 2026',
+    '08:35 AM',
+    'Received from ARJUN V KAMBAR',
+    'UPI Transaction ID: 576469396844',
+    'Paid to Punjab National Bank 3266',
+    '₹300',
+    '04 Nov, 2026',
+    '08:04 PM',
+    'Paid to Cake Mane',
+    'UPI Transaction ID: 630868008737',
+    'Paid by Punjab National Bank 3266',
+    '₹30',
+  ];
+  const res = P.analyzeBatch([
+    { name: 'PhonePe.pdf', kind: 'pdf', method: 'pdf-text', lines: ppLines },
+    { name: 'GPay.pdf', kind: 'pdf', method: 'pdf-text', lines: gpLines },
+  ], []);
+  assert.strictEqual(res.sourceApp, 'PhonePe & GPay');
+  assert.strictEqual(res.transactions.length, 3);
+  assert.strictEqual(res.summary.totalExpense, 90);
+  assert.strictEqual(res.summary.totalIncome, 300);
+  assert.strictEqual(res.summary.reconciled, true);
+  assert.strictEqual(res.fileReconciliations.length, 1);
+  assert.strictEqual(res.fileReconciliations[0].reconciled, true);
+});
+
 console.log(`\nALL ${passed} STATEMENT PARSER TESTS PASSED`);

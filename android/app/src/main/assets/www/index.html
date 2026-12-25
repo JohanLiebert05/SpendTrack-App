@@ -148,6 +148,7 @@
     <div class="workspace-nav-wrap">
       <nav class="workspace-nav" id="workspaceNav" aria-label="Workspace sections">
         <button type="button" class="ws-tab is-active" data-tab="overview">Overview</button>
+        <button type="button" class="ws-tab" data-tab="scanner">Statements</button>
         <button type="button" class="ws-tab" data-tab="analytics">Analytics</button>
         <button type="button" class="ws-tab" data-tab="ledger">
           <span>Transactions</span>
@@ -197,6 +198,7 @@
             </div>
 
             <div class="hero-actions">
+              <button type="button" class="primary-btn btn-sm" id="heroScanBtn">Import PhonePe / GPay</button>
               <button type="button" class="ghost-btn btn-sm" id="heroAddIncomeBtn">Record income</button>
               <button type="button" class="ghost-btn btn-sm" id="heroReportBtn">Export statement</button>
               <span class="hero-safe-tag" id="heroSafeWrap">Safe/day: <strong id="heroSafeDaily">—</strong></span>
@@ -297,6 +299,187 @@
           </div>
         </article>
       </section>
+
+      <!-- ================================================================ -->
+      <!-- 1B. PHONEPE & GPAY STATEMENT SCANNER & REPORT                    -->
+      <!-- ================================================================ -->
+
+      <section class="feature-banner" data-panel="scanner" aria-label="Statement analyzer">
+        <img src="assets/feature-scanner.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async" id="scannerBannerImg">
+        <div class="feature-banner-overlay"></div>
+        <div class="feature-banner-copy">
+          <p class="banner-eyebrow">Zero-Hallucination Reader</p>
+          <h2 class="banner-title">PhonePe &amp; Google Pay statement analyzer</h2>
+          <p class="banner-sub">Upload screenshots or PDF statements. Everything is parsed offline on this device — every figure traces verbatim to its source line, with failed entries and duplicates isolated automatically.</p>
+        </div>
+      </section>
+
+      <section class="card scanner-upload-card" data-panel="scanner">
+        <div class="scanner-drop-row">
+          <div class="scanner-drop-copy">
+            <h2 class="card-title">Add screenshots or statement PDF</h2>
+            <p class="card-sub">Supports PhonePe &amp; GPay PDF statements, single payment receipts, multi-screenshot history batches, CSV, and TXT. Processed 100% locally with no internet.</p>
+          </div>
+          <div class="scanner-drop-actions">
+            <button type="button" class="primary-btn" id="stmtPickBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Select PDF / Screenshots</span>
+            </button>
+            <input type="file" id="stmtFileInput" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.csv,.txt,text/csv,text/plain" class="visually-hidden" tabindex="-1">
+            <button type="button" class="ghost-btn btn-sm" id="stmtPasteToggleBtn">Paste text</button>
+            <button type="button" class="ghost-btn btn-sm" id="stmtSampleBtn">Load sample statement</button>
+          </div>
+        </div>
+
+        <div id="stmtPasteBox" class="stmt-paste-box" hidden>
+          <label class="field-label" for="stmtPasteArea">Paste copied text from a PhonePe or Google Pay statement</label>
+          <textarea id="stmtPasteArea" class="text-input stmt-textarea" rows="5" placeholder="Example:&#10;Dec 21, 2026&#10;Paid to Swiggy&#10;Transaction ID T2612211455230001234&#10;UTR No. 635512345678&#10;DEBIT  |  ₹420.00"></textarea>
+          <div class="stmt-paste-actions">
+            <button type="button" class="primary-btn btn-sm" id="stmtAnalyzePasteBtn">Analyze pasted text</button>
+          </div>
+        </div>
+
+        <div id="stmtStatusBar" class="stmt-status-bar" hidden aria-live="polite"></div>
+        <div id="stmtFileList" class="stmt-file-chips" hidden></div>
+        <div id="stmtWarnings" class="stmt-warnings" hidden></div>
+      </section>
+
+      <!-- Hidden editorial images referenced when building standalone PDF reports -->
+      <img src="assets/report-savings.jpg" alt="" id="reportSavingsAsset" hidden>
+      <img src="assets/report-verified.jpg" alt="" id="reportVerifiedAsset" hidden>
+
+      <!-- Generated Visual Expense & Savings Report -->
+      <div id="stmtReportWrap" class="stmt-report-wrap" data-panel="scanner" hidden>
+        <section class="card stmt-report-hero">
+          <div class="stmt-report-hero-grid">
+            <div class="stmt-report-hero-main">
+              <div class="hero-eyebrow-row">
+                <span class="status-pill is-info" id="stmtSourceBadge">PhonePe</span>
+                <span class="status-pill is-good" id="stmtVerifyBadge">Verified</span>
+              </div>
+              <h2 class="stmt-report-title" id="stmtReportTitle">Statement Analysis Report</h2>
+              <p class="card-sub" id="stmtDateRange">—</p>
+              <div class="stmt-report-actions">
+                <button type="button" class="primary-btn btn-sm" id="stmtImportBtn">Import verified to ledger</button>
+                <button type="button" class="ghost-btn btn-sm" id="stmtExportPdfBtn">Export PDF report</button>
+                <button type="button" class="ghost-btn btn-sm" id="stmtExportCsvBtn">Export CSV</button>
+                <button type="button" class="ghost-btn btn-sm danger" id="stmtClearBtn">Clear</button>
+              </div>
+            </div>
+            <figure class="stmt-report-media" aria-hidden="true">
+              <img src="assets/report-verified.jpg" alt="" id="stmtHeroPhoto" class="feature-img">
+            </figure>
+          </div>
+        </section>
+
+        <!-- Report KPI Row -->
+        <section class="stats-grid">
+          <article class="stat-tile">
+            <p class="stat-label">Total spent (Debits)</p>
+            <p class="stat-value" id="stmtKpiSpent">—</p>
+            <p class="stat-meta" id="stmtKpiSpentMeta">—</p>
+          </article>
+          <article class="stat-tile">
+            <p class="stat-label">Total received (Credits)</p>
+            <p class="stat-value" id="stmtKpiIncome">—</p>
+            <p class="stat-meta" id="stmtKpiIncomeMeta">—</p>
+          </article>
+          <article class="stat-tile">
+            <p class="stat-label">Net savings</p>
+            <p class="stat-value" id="stmtKpiSavings">—</p>
+            <p class="stat-meta" id="stmtKpiSavingsMeta">—</p>
+          </article>
+          <article class="stat-tile">
+            <p class="stat-label">Avg daily spend</p>
+            <p class="stat-value" id="stmtKpiDaily">—</p>
+            <p class="stat-meta" id="stmtKpiPeakMeta">—</p>
+          </article>
+        </section>
+
+        <!-- Reconciliation & Audit Strip -->
+        <section class="card stmt-audit-card">
+          <div class="stmt-audit-grid" id="stmtAuditGrid"></div>
+        </section>
+
+        <!-- Report Charts & Breakdown -->
+        <section class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Category distribution</h3>
+                <p class="card-sub">Calculated strictly from included debits</p>
+              </div>
+            </div>
+            <div class="breakdown-layout">
+              <div class="donut-box" id="stmtDonutBox"></div>
+              <div id="stmtCatBars" class="overview-mix-body"></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Cashflow &amp; savings mix</h3>
+                <p class="card-sub">Inflow vs outflow, Needs vs Wants</p>
+              </div>
+            </div>
+            <div id="stmtFlowBars" class="stack-list"></div>
+          </article>
+        </section>
+
+        <!-- Top Merchants & Zero-Hallucination Highlights -->
+        <section class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Top merchants &amp; payees</h3>
+                <p class="card-sub">Ranked by verified debit total</p>
+              </div>
+            </div>
+            <div id="stmtMerchantsBody" class="stack-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Savings &amp; spending summary</h3>
+                <p class="card-sub">Grounded strictly in extracted lines</p>
+              </div>
+            </div>
+            <div id="stmtInsightsBody" class="insights-list"></div>
+          </article>
+        </section>
+
+        <!-- Row-by-Row Audit & Verification Table -->
+        <section class="card">
+          <div class="card-head list-head">
+            <div>
+              <h3 class="card-title">Extracted transactions &amp; source evidence</h3>
+              <p class="card-sub" id="stmtTableSub">Uncheck any row to exclude, or edit fields directly before importing.</p>
+            </div>
+            <div class="list-export-actions">
+              <button type="button" class="ghost-btn btn-xs" id="stmtSelectAllBtn">Select verified</button>
+              <button type="button" class="ghost-btn btn-xs" id="stmtUnselectFlaggedBtn">Exclude flagged</button>
+            </div>
+          </div>
+          <div class="list-wrap">
+            <table class="tx-table stmt-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="stmt-chk-col">Use</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Merchant &amp; Source Line</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="num">Amount</th>
+                  <th scope="col">Check</th>
+                </tr>
+              </thead>
+              <tbody id="stmtTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
       <!-- ================================================================ -->
       <!-- 2. ANALYTICS                                                      -->
@@ -875,6 +1058,7 @@
   <div id="tooltip" class="tooltip" hidden role="tooltip"></div>
   <div id="toast" class="toast" role="status" hidden></div>
 
+  <script src="statement-parser.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

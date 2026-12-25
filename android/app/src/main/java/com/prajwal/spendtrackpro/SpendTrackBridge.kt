@@ -52,4 +52,11 @@ class SpendTrackBridge(private val activity: MainActivity) {
             activity.printHtmlDocument(jobTitle, htmlContent)
         }
     }
+
+    @JavascriptInterface
+    fun pickStatementFiles() {
+        activity.runOnUiThread {
+            activity.launchStatementPicker()
+        }
+    }
 }

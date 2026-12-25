@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JohanLiebert05/SpendTrack-App/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-1d4ed8?style=flat-square" alt="Version 1.2.0" /></a>
+  <a href="https://github.com/JohanLiebert05/SpendTrack-App/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0%20(updated)-1d4ed8?style=flat-square" alt="Version 1.2.0 (Updated)" /></a>
   <img src="https://img.shields.io/badge/platform-Android%207.0%2B%20%7C%20Web-111827?style=flat-square" alt="Platform: Android 7.0+ | Web" />
   <img src="https://img.shields.io/badge/storage-100%25%20local-047857?style=flat-square" alt="Storage: 100% local" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4b5563?style=flat-square" alt="License: MIT" /></a>
@@ -26,7 +26,7 @@
 
 SpendTrack is built around one practical question: *"How much did I spend this month, and am I on track?"*
 
-Everything runs locally — plain HTML, CSS, and JavaScript on the web, and a lightweight Kotlin wrapper using `WebViewAssetLoader` on Android. Version `1.2.0` adds native high-refresh-rate (90Hz / 120Hz / 144Hz) mode selection, strips out heavy blur effects for smooth scrolling, replaces the earlier theme clutter with 12 WCAG-checked palettes, and bundles offline editorial photography across each major section.
+Everything runs locally — plain HTML, CSS, and JavaScript on the web, and a lightweight Kotlin wrapper using `WebViewAssetLoader` on Android. Version `1.2.0` (Updated) adds an on-device PhonePe & Google Pay statement and screenshot analyzer with CSV/PDF report exports, alongside native high-refresh-rate (90Hz / 120Hz / 144Hz) mode selection, 12 WCAG-checked palettes, and offline editorial photography across each major section.
 
 Release notes live in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -40,6 +40,13 @@ Release notes live in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 - **Keyword Auto-Categorization** recognizes common notes (*Swiggy*, *Metro*, *Electricity*, *Apollo*, *Udemy*) and selects the matching category as you type.
 - **Custom Quick-Add Presets** on the home screen for frequent items, with support for adding your own labels and default amounts.
 - **Search, Filter & Undo** across categories, entry types, Needs/Wants, sort order, and undoable deletions.
+
+### PhonePe & Google Pay Statement Reader
+- **Screenshots, PDFs & CSVs** — select single or batch PhonePe/GPay screenshots (`PNG`/`JPG`/`WEBP`), statement PDFs, or CSV/TXT files (plus pasted text on the web).
+- **Dual Offline Extraction (Android)** — reads selectable PDF text streams and `ToUnicode` CMaps directly first, then falls back automatically to `PdfRenderer` + bundled offline ML Kit Text Recognition (`16.0.1`) for scanned PDFs and screenshots on-device.
+- **Zero-Hallucination Audit Trail** — every extracted row stores its verbatim source line, file name, extraction method, UTR/Transaction ID, and review flags. Missing dates are never invented, corrupted OCR amounts (like `₹1O0.00`) are rejected with a warning, and totals are reconciled against any printed `Total Debits` / `Total Credits` line.
+- **Smart Filtering & Deduplication** — separates `FAILED`, `PENDING`, and `SELF_TRANSFER` entries from totals, removes duplicates across overlapping screenshots, and skips auto-selecting UTRs already present in your ledger.
+- **Visual Report & Exports** — generates an Expense & Savings report (cover summary, debit/credit/savings KPIs, category donut, Needs/Wants/SIP mix, top merchants, editable verification table) with **CSV** and formatted **PDF Report** exports.
 
 ### Budgets, Goals & Fixed Bills
 - **Monthly Budget & Pace Marker** with remaining amount, daily safe-to-spend, and an expected day-of-month pace line.
@@ -81,14 +88,17 @@ SpendTrack-App/
 │   │   ├── assets/www/             # Offline web files & bundled editorial images
 │   │   ├── java/com/prajwal/spendtrackpro/
 │   │   │   ├── MainActivity.kt     # 120Hz mode selection, insets, SAF exports, PrintManager PDF
-│   │   │   └── SpendTrackBridge.kt # JS bridge for haptics, device lock, status bars, share
+│   │   │   ├── SpendTrackBridge.kt # JS bridge for haptics, device lock, status bars, share, picker
+│   │   │   └── StatementExtractor.kt # Offline PDF text/CMap extractor + bundled ML Kit OCR
 │   │   └── res/                    # Minimalist adaptive icon, launcher shortcuts, FileProvider
 │   └── keystore.properties.example # Template for local release signing
 ├── web/
-│   ├── assets/                     # Compressed offline editorial JPEG images (233 KB total)
+│   ├── assets/                     # Compressed offline editorial JPEG images (8 files, 423 KB)
 │   ├── index.html                  # App markup & inline SVG icons
 │   ├── styles.css                  # Compositor-friendly layout & 12 theme palettes
 │   ├── app.js                      # Ledger logic, forecasting, charts, native bridge hooks
+│   ├── statement-parser.js         # Deterministic PhonePe/GPay parser & browser PDF reader
+│   ├── statement-test.js           # Zero-hallucination parser test suite (9 tests)
 │   ├── build.js                    # Bundles single-file spendtrack.html with inlined images
 │   ├── server.js                   # Optional zero-dependency static server
 │   └── smoke-test.js               # Headless checks + WCAG AA contrast verifier
@@ -103,6 +113,9 @@ SpendTrack-App/
 ### Web
 
 ```bash
+# Run statement parser tests (9 tests)
+node web/statement-test.js
+
 # Run headless functional checks + WCAG AA contrast audit
 node web/smoke-test.js
 
@@ -117,7 +130,7 @@ node web/server.js
 
 Requires JDK 17+ and Android SDK (`compileSdk 36`).
 
-1. Sync `web/` (`index.html`, `styles.css`, `app.js`, `icon.svg`, `manifest.webmanifest`, `sw.js`, and `assets/`) into `android/app/src/main/assets/www/`.
+1. Sync `web/` (`index.html`, `styles.css`, `app.js`, `statement-parser.js`, `icon.svg`, `manifest.webmanifest`, `sw.js`, and `assets/`) into `android/app/src/main/assets/www/`.
 2. *(Optional)* Copy `android/keystore.properties.example` to `android/keystore.properties` for release signing. Without it, release builds use debug signing automatically.
 3. Build:
 
@@ -132,9 +145,8 @@ Signed APKs and standalone web bundles are published on the [Releases](https://g
 
 ## Privacy & Permissions
 
-`AndroidManifest.xml` does not request `INTERNET`.
-- `VIBRATE` — subtle haptic feedback for taps and passcode entry.
-- All data stays local on your device and is only exported when you choose JSON, CSV, Share, or PDF Statement.
+SpendTrack's own `AndroidManifest.xml` only declares `VIBRATE` (subtle haptic feedback for taps and passcode entry). The bundled ML Kit OCR dependency (`com.google.mlkit:text-recognition:16.0.1`) transitively merges `INTERNET` and `ACCESS_NETWORK_STATE` via Google's `datatransport` library, though SpendTrack's own code makes zero network requests and all parsing, OCR, and reporting run locally on your device.
+- All financial data stays local on your device and is only exported when you choose JSON, CSV, Share, or PDF Report.
 
 ---
 

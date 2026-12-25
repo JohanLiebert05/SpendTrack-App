@@ -471,7 +471,7 @@ let appLocked = false;
 let advisorInitialized = false;
 
 function VALID_TAB(t) {
-  return ['overview', 'analytics', 'ledger', 'goals', 'studio', 'all'].includes(t);
+  return ['overview', 'scanner', 'analytics', 'ledger', 'goals', 'studio', 'all'].includes(t);
 }
 
 const $ = id => document.getElementById(id);
@@ -3547,8 +3547,748 @@ for (const c of CATEGORIES) {
   }
 }
 
+/* ==========================================================================
+   PhonePe & Google Pay Statement Scanner & Report Controller
+   ========================================================================== */
+const STMT_SAMPLE_TEXT = [
+  'Transaction Statement for 01 Dec 2026 - 25 Dec 2026',
+  'Dec 24, 2026  |  Received from TechCorp Internship Stipend  |  CREDIT  |  ₹25,000.00  |  UTR No. 635812345601',
+  'Dec 23, 2026  |  Paid to Swiggy Instamart  |  DEBIT  |  ₹642.50  |  UTR No. 635712345602',
+  'Dec 22, 2026  |  Paid to BESCOM Electricity Bill  |  DEBIT  |  ₹1,480.00  |  UTR No. 635612345603',
+  'Dec 21, 2026  |  Paid to Zomato  |  DEBIT  |  ₹385.00  |  UTR No. 635512345604',
+  'Dec 20, 2026  |  Paid to Namma Metro BMRCL  |  DEBIT  |  ₹120.00  |  UTR No. 635412345605',
+  'Dec 19, 2026  |  Paid to Amazon India  |  DEBIT  |  ₹2,199.00  |  UTR No. 635312345606',
+  'Dec 18, 2026  |  Paid to Apollo Pharmacy  |  DEBIT  |  ₹415.00  |  UTR No. 635212345607',
+  'Dec 17, 2026  |  Paid to Zerodha Broking SIP  |  DEBIT  |  ₹5,000.00  |  UTR No. 635112345608',
+  'Dec 16, 2026  |  Paid to ACT Fibernet Broadband  |  DEBIT  |  ₹1,178.00  |  UTR No. 635012345609',
+  'Dec 15, 2026  |  Paid to Cafe Coffee Day  |  DEBIT  |  ₹260.00  |  UTR No. 634912345610',
+  'Dec 14, 2026  |  Paid to Uber India  |  DEBIT  |  ₹340.00  |  UTR No. 634812345611',
+  'Dec 13, 2026  |  Paid to BookMyShow  |  DEBIT  |  ₹580.00  |  UTR No. 634712345612',
+  'Dec 12, 2026  |  Self transfer to HDFC Savings  |  DEBIT  |  ₹3,000.00  |  UTR No. 634612345613',
+  'Dec 11, 2026  |  Paid to Zomato  |  FAILED  |  DEBIT  |  ₹490.00  |  UTR No. 634512345614',
+  'Dec 10, 2026  |  Received from Refund Amazon  |  CREDIT  |  ₹450.00  |  UTR No. 634412345615',
+  'Total Debits: ₹12,599.50',
+  'Total Credits: ₹25,450.00',
+].join('\n');
+
+let stmtState = null;
+
+function stmtFmt(n) {
+  const num = Number.isFinite(n) ? n : 0;
+  if (stmtState && stmtState.currency) {
+    try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: stmtState.currency }).format(num); }
+    catch (_e) {}
+  }
+  return moneyFmt.fmt(num);
+}
+
+function getStmtEls() {
+  return {
+    heroScanBtn: $('heroScanBtn'),
+    pickBtn: $('stmtPickBtn'),
+    fileInput: $('stmtFileInput'),
+    pasteToggle: $('stmtPasteToggleBtn'),
+    pasteBox: $('stmtPasteBox'),
+    pasteArea: $('stmtPasteArea'),
+    analyzePasteBtn: $('stmtAnalyzePasteBtn'),
+    sampleBtn: $('stmtSampleBtn'),
+    statusBar: $('stmtStatusBar'),
+    fileList: $('stmtFileList'),
+    warnings: $('stmtWarnings'),
+    reportWrap: $('stmtReportWrap'),
+    sourceBadge: $('stmtSourceBadge'),
+    verifyBadge: $('stmtVerifyBadge'),
+    reportTitle: $('stmtReportTitle'),
+    dateRange: $('stmtDateRange'),
+    heroPhoto: $('stmtHeroPhoto'),
+    importBtn: $('stmtImportBtn'),
+    exportPdfBtn: $('stmtExportPdfBtn'),
+    exportCsvBtn: $('stmtExportCsvBtn'),
+    clearBtn: $('stmtClearBtn'),
+    kpiSpent: $('stmtKpiSpent'),
+    kpiSpentMeta: $('stmtKpiSpentMeta'),
+    kpiIncome: $('stmtKpiIncome'),
+    kpiIncomeMeta: $('stmtKpiIncomeMeta'),
+    kpiSavings: $('stmtKpiSavings'),
+    kpiSavingsMeta: $('stmtKpiSavingsMeta'),
+    kpiDaily: $('stmtKpiDaily'),
+    kpiPeakMeta: $('stmtKpiPeakMeta'),
+    auditGrid: $('stmtAuditGrid'),
+    donutBox: $('stmtDonutBox'),
+    catBars: $('stmtCatBars'),
+    flowBars: $('stmtFlowBars'),
+    merchantsBody: $('stmtMerchantsBody'),
+    insightsBody: $('stmtInsightsBody'),
+    tableSub: $('stmtTableSub'),
+    tableBody: $('stmtTableBody'),
+    selectAllBtn: $('stmtSelectAllBtn'),
+    unselectFlaggedBtn: $('stmtUnselectFlaggedBtn'),
+  };
+}
+
+function setStmtStatus(msg) {
+  const s = getStmtEls();
+  if (!s.statusBar) return;
+  if (!msg) { s.statusBar.hidden = true; s.statusBar.textContent = ''; return; }
+  s.statusBar.hidden = false;
+  s.statusBar.textContent = msg;
+}
+
+function processExtractedFilesPayload(rawPayload) {
+  const parser = (typeof window !== 'undefined' && window.StatementParser) || null;
+  if (!parser) { setStmtStatus('Statement parser module not loaded.'); return; }
+  if (!rawPayload) { setStmtStatus(''); return; }
+
+  let parsedPayload = rawPayload;
+  if (typeof rawPayload === 'string') {
+    try { parsedPayload = JSON.parse(rawPayload); }
+    catch (_e) { setStmtStatus('Could not read extracted statement data.'); return; }
+  }
+  if (parsedPayload.error) {
+    setStmtStatus('');
+    toast(parsedPayload.error);
+    return;
+  }
+
+  const files = Array.isArray(parsedPayload.files) ? parsedPayload.files : [];
+  const analyzed = parser.analyzeBatch(files, expenses);
+  // Detect INR if ₹ / Rs. / PhonePe / GPay detected
+  const joinedAll = files.map(f => f.rawText || '').join('\n');
+  const isINR = /₹|Rs\.?|INR|PhonePe|Google Pay|GPay|UPI|UTR/i.test(joinedAll);
+
+  stmtState = Object.assign(analyzed, { currency: isINR ? 'INR' : prefs.currency });
+  setStmtStatus('');
+  renderStatementReport();
+  if (analyzed.transactions.length > 0) {
+    NativeBridge.haptic('success');
+    toast(`Analyzed ${analyzed.transactions.length} entries (${analyzed.sourceApp}).`);
+  } else {
+    toast('No transactions found in the selected file(s).');
+  }
+}
+
+function buildInlineDonutSvgString(categories, totalExpense) {
+  if (!categories || !categories.length || totalExpense <= 0) return '';
+  const r = 44, circ = 2 * Math.PI * r;
+  let offset = 0;
+  const palette = ['#2563eb', '#d97706', '#0d9488', '#7c3aed', '#db2777', '#16a34a', '#4f46e5', '#dc2626'];
+  const arcs = categories.map((c, idx) => {
+    const seg = (c.total / totalExpense) * circ;
+    const hex = palette[idx % palette.length];
+    const el = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${hex}" stroke-width="15" stroke-dasharray="${Math.max(1, seg - 1.5).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    offset += seg;
+    return el;
+  }).join('');
+  const topPct = Math.round(categories[0].share);
+  return `<svg viewBox="0 0 120 120" width="136" height="136" xmlns="http://www.w3.org/2000/svg">${arcs}<text x="60" y="57" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">${topPct}%</text><text x="60" y="72" text-anchor="middle" fill="currentColor" opacity="0.68" font-size="9.5">${escapeHtml(categories[0].name.slice(0, 11))}</text></svg>`;
+}
+
+function renderStatementReport() {
+  const s = getStmtEls();
+  if (!s.reportWrap) return;
+
+  if (!stmtState) {
+    s.reportWrap.hidden = true;
+    if (s.fileList) s.fileList.hidden = true;
+    if (s.warnings) s.warnings.hidden = true;
+    return;
+  }
+
+  // Recalculate dynamically from current checked/edited rows
+  const parser = window.StatementParser;
+  if (parser && stmtState.transactions) {
+    stmtState.summary = parser.summarizeRows(stmtState.transactions, {
+      statedDebits: stmtState.statedDebits,
+      statedCredits: stmtState.statedCredits,
+      duplicatesSkipped: stmtState.duplicatesSkipped,
+    });
+  }
+  const sumData = stmtState.summary;
+
+  // File summary pills
+  if (s.fileList) {
+    s.fileList.innerHTML = '';
+    const fsList = stmtState.fileSummaries || [];
+    if (fsList.length) {
+      s.fileList.hidden = false;
+      for (const f of fsList) {
+        const chip = document.createElement('span');
+        chip.className = 'stmt-file-chip';
+        const mLabel = f.method === 'pdf-text' ? 'Exact PDF text' : (f.method === 'pdf-ocr' ? 'PDF page OCR' : (f.method === 'image-ocr' ? 'Screenshot OCR' : f.method));
+        chip.textContent = `${f.name} · ${mLabel} · ${f.found} row${f.found === 1 ? '' : 's'}`;
+        s.fileList.appendChild(chip);
+      }
+    } else s.fileList.hidden = true;
+  }
+
+  // Honest warnings box
+  if (s.warnings) {
+    if (stmtState.warnings && stmtState.warnings.length) {
+      s.warnings.hidden = false;
+      s.warnings.textContent = stmtState.warnings.join(' · ');
+    } else s.warnings.hidden = true;
+  }
+
+  s.reportWrap.hidden = false;
+  if (s.sourceBadge) s.sourceBadge.textContent = stmtState.sourceApp || 'Statement';
+
+  const hasIssues = sumData.needsReviewCount > 0 || !sumData.reconciled;
+  if (s.verifyBadge) {
+    s.verifyBadge.className = 'status-pill ' + (hasIssues ? 'is-warn' : 'is-good');
+    s.verifyBadge.textContent = sumData.needsReviewCount > 0
+      ? `Review ${sumData.needsReviewCount} flagged`
+      : (sumData.statedDebits != null ? (sumData.reconciled ? 'Reconciled' : 'Check totals') : 'Source verified');
+  }
+  if (s.heroPhoto) {
+    const assetEl = hasIssues ? $('reportSavingsAsset') : $('reportVerifiedAsset');
+    if (assetEl && assetEl.getAttribute('src')) s.heroPhoto.setAttribute('src', assetEl.getAttribute('src'));
+  }
+  if (s.reportTitle) {
+    s.reportTitle.textContent = `${stmtState.sourceApp} Expense & Savings Report`;
+  }
+  if (s.dateRange) {
+    s.dateRange.textContent = sumData.dateFrom && sumData.dateTo
+      ? `${fmtDate(sumData.dateFrom)} – ${fmtDate(sumData.dateTo)} · ${sumData.daySpan} day${sumData.daySpan === 1 ? '' : 's'} · ${sumData.includedCount} included entries`
+      : `${sumData.includedCount} included entries`;
+  }
+
+  // KPIs
+  if (s.kpiSpent) s.kpiSpent.textContent = stmtFmt(sumData.totalExpense);
+  if (s.kpiSpentMeta) s.kpiSpentMeta.textContent = `${sumData.debitCount} debit${sumData.debitCount === 1 ? '' : 's'}`;
+  if (s.kpiIncome) s.kpiIncome.textContent = stmtFmt(sumData.totalIncome);
+  if (s.kpiIncomeMeta) s.kpiIncomeMeta.textContent = `${sumData.creditCount} credit${sumData.creditCount === 1 ? '' : 's'}`;
+  if (s.kpiSavings) {
+    s.kpiSavings.textContent = (sumData.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sumData.netSavings));
+    s.kpiSavings.style.color = sumData.netSavings >= 0 ? 'var(--positive)' : 'var(--danger)';
+  }
+  if (s.kpiSavingsMeta) {
+    s.kpiSavingsMeta.textContent = sumData.savingsRate != null
+      ? `${sumData.savingsRate}% of inflow retained`
+      : 'No credits in statement';
+  }
+  if (s.kpiDaily) s.kpiDaily.textContent = stmtFmt(sumData.avgDailySpend);
+  if (s.kpiPeakMeta) {
+    s.kpiPeakMeta.textContent = sumData.peakDay
+      ? `Peak: ${fmtDate(sumData.peakDay.date)} (${stmtFmt(sumData.peakDay.total)})`
+      : 'No debit days';
+  }
+
+  // Reconciliation & audit strip
+  if (s.auditGrid) {
+    s.auditGrid.innerHTML = '';
+    const auditItems = [
+      { lbl: 'Included rows', val: `${sumData.includedCount} / ${stmtState.transactions.length}`, cls: '' },
+      { lbl: 'Failed excluded', val: String(sumData.failedCount), cls: sumData.failedCount ? 'is-warn' : 'is-ok' },
+      { lbl: 'Self-transfers', val: String(sumData.selfTransferCount), cls: '' },
+      { lbl: 'Duplicates removed', val: String(sumData.duplicatesSkipped), cls: '' },
+      { lbl: 'Needs review', val: String(sumData.needsReviewCount), cls: sumData.needsReviewCount ? 'is-warn' : 'is-ok' },
+      {
+        lbl: 'PDF reconciliation',
+        val: sumData.statedDebits != null
+          ? (sumData.reconciled ? 'Exact match' : `Diff ${stmtFmt(sumData.debitDiff || 0)}`)
+          : 'No stated total',
+        cls: sumData.statedDebits != null ? (sumData.reconciled ? 'is-ok' : 'is-warn') : '',
+      },
+    ];
+    for (const it of auditItems) {
+      const box = document.createElement('div');
+      box.className = 'audit-item';
+      const l = document.createElement('span'); l.className = 'audit-lbl'; l.textContent = it.lbl;
+      const v = document.createElement('span'); v.className = 'audit-val ' + it.cls; v.textContent = it.val;
+      box.appendChild(l); box.appendChild(v);
+      s.auditGrid.appendChild(box);
+    }
+  }
+
+  // Category Donut & Share Bars
+  if (s.donutBox) {
+    s.donutBox.innerHTML = '';
+    if (sumData.categories.length && typeof document.createElementNS === 'function') {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 120 120');
+      svg.setAttribute('class', 'donut-svg');
+      const r = 44, circ = 2 * Math.PI * r;
+      let offset = 0;
+      sumData.categories.forEach((c, idx) => {
+        const seg = (c.total / sumData.totalExpense) * circ;
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', '60'); circle.setAttribute('cy', '60'); circle.setAttribute('r', String(r));
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke', `var(--series-${(idx % 8) + 1})`);
+        circle.setAttribute('stroke-width', '15');
+        circle.setAttribute('stroke-dasharray', `${Math.max(1, seg - 1.5)} ${circ}`);
+        circle.setAttribute('stroke-dashoffset', String(-offset));
+        circle.setAttribute('transform', 'rotate(-90 60 60)');
+        svg.appendChild(circle);
+        offset += seg;
+      });
+      const t1 = document.createElementNS(ns, 'text');
+      t1.setAttribute('x', '60'); t1.setAttribute('y', '57'); t1.setAttribute('text-anchor', 'middle');
+      t1.setAttribute('fill', 'currentColor'); t1.setAttribute('font-size', '16'); t1.setAttribute('font-weight', '700');
+      t1.textContent = `${Math.round(sumData.categories[0].share)}%`;
+      const t2 = document.createElementNS(ns, 'text');
+      t2.setAttribute('x', '60'); t2.setAttribute('y', '72'); t2.setAttribute('text-anchor', 'middle');
+      t2.setAttribute('fill', 'currentColor'); t2.setAttribute('opacity', '0.68'); t2.setAttribute('font-size', '9.5');
+      t2.textContent = sumData.categories[0].name.slice(0, 11);
+      svg.appendChild(t1); svg.appendChild(t2);
+      s.donutBox.appendChild(svg);
+      s.donutBox.hidden = false;
+    } else s.donutBox.hidden = true;
+  }
+
+  if (s.catBars) {
+    s.catBars.innerHTML = '';
+    const maxC = Math.max(1, ...sumData.categories.map(c => c.total));
+    sumData.categories.forEach((c, idx) => {
+      const row = document.createElement('div'); row.className = 'mix-row';
+      const nm = document.createElement('div'); nm.className = 'mix-name';
+      const dot = document.createElement('span'); dot.className = 'swatch'; dot.style.background = `var(--series-${(idx % 8) + 1})`;
+      const txt = document.createElement('span'); txt.textContent = c.name;
+      nm.appendChild(dot); nm.appendChild(txt);
+      const track = document.createElement('div'); track.className = 'mix-track';
+      const fill = document.createElement('div'); fill.className = 'mix-fill';
+      fill.style.width = `${Math.max(3, (c.total / maxC) * 100)}%`;
+      fill.style.background = `var(--series-${(idx % 8) + 1})`;
+      track.appendChild(fill);
+      const val = document.createElement('div'); val.className = 'mix-val';
+      val.textContent = `${stmtFmt(c.total)} · ${Math.round(c.share)}%`;
+      row.appendChild(nm); row.appendChild(track); row.appendChild(val);
+      s.catBars.appendChild(row);
+    });
+    if (!sumData.categories.length) {
+      const p = document.createElement('p'); p.className = 'split-sub'; p.textContent = 'No included debits to chart.';
+      s.catBars.appendChild(p);
+    }
+  }
+
+  // Cashflow & Needs/Wants bars
+  if (s.flowBars) {
+    s.flowBars.innerHTML = '';
+    const baseFlow = Math.max(1, sumData.totalIncome, sumData.totalExpense);
+    const items = [
+      { label: 'Total Credits (Inflow)', val: sumData.totalIncome, pct: (sumData.totalIncome / baseFlow) * 100, color: 'var(--positive)' },
+      { label: 'Essential Needs', val: sumData.needsTotal, pct: (sumData.needsTotal / baseFlow) * 100, color: 'var(--series-1)' },
+      { label: 'Discretionary Wants', val: sumData.wantsTotal, pct: (sumData.wantsTotal / baseFlow) * 100, color: 'var(--series-2)' },
+      { label: 'Investments & SIPs', val: sumData.savingsTxTotal, pct: (sumData.savingsTxTotal / baseFlow) * 100, color: 'var(--series-4)' },
+    ];
+    for (const it of items) {
+      const row = document.createElement('div'); row.className = 'split-row';
+      const head = document.createElement('div'); head.className = 'split-head';
+      const l = document.createElement('span'); l.textContent = it.label;
+      const r = document.createElement('span'); r.textContent = stmtFmt(it.val);
+      head.appendChild(l); head.appendChild(r);
+      const tr = document.createElement('div'); tr.className = 'split-track';
+      const fl = document.createElement('div'); fl.className = 'split-fill';
+      fl.style.width = `${it.val > 0 ? Math.max(3, Math.min(100, it.pct)) : 0}%`;
+      fl.style.background = it.color;
+      tr.appendChild(fl);
+      row.appendChild(head); row.appendChild(tr);
+      s.flowBars.appendChild(row);
+    }
+  }
+
+  // Top Merchants
+  if (s.merchantsBody) {
+    s.merchantsBody.innerHTML = '';
+    for (const m of sumData.topMerchants) {
+      const row = document.createElement('div'); row.className = 'cb-item';
+      const top = document.createElement('div'); top.className = 'cb-top';
+      const nm = document.createElement('span'); nm.className = 'cb-name'; nm.textContent = m.name;
+      const amt = document.createElement('span'); amt.className = 'cb-meta'; amt.textContent = `${stmtFmt(m.total)} · ${m.count}×`;
+      top.appendChild(nm); top.appendChild(amt);
+      const sub = document.createElement('div'); sub.className = 'split-sub'; sub.textContent = m.category;
+      row.appendChild(top); row.appendChild(sub);
+      s.merchantsBody.appendChild(row);
+    }
+    if (!sumData.topMerchants.length) {
+      const p = document.createElement('p'); p.className = 'split-sub'; p.textContent = 'No merchant debits detected.';
+      s.merchantsBody.appendChild(p);
+    }
+  }
+
+  // Fact-Grounded Savings & Spending Summary
+  if (s.insightsBody) {
+    s.insightsBody.innerHTML = '';
+    const notes = [];
+    if (sumData.totalIncome > 0) {
+      notes.push({
+        tone: sumData.netSavings >= 0 ? 'good' : 'warn',
+        title: sumData.netSavings >= 0 ? 'Positive net savings' : 'Spending exceeded inflow',
+        detail: sumData.netSavings >= 0
+          ? `You retained ${stmtFmt(sumData.netSavings)} (${sumData.savingsRate}% of ${stmtFmt(sumData.totalIncome)} received).`
+          : `Outflows exceeded credits by ${stmtFmt(Math.abs(sumData.netSavings))}.`,
+      });
+    }
+    if (sumData.savingsTxTotal > 0) {
+      notes.push({
+        tone: 'good',
+        title: 'Investments detected',
+        detail: `${stmtFmt(sumData.savingsTxTotal)} went toward SIPs / investments / savings instruments.`,
+      });
+    }
+    if (sumData.categories.length) {
+      const top = sumData.categories[0];
+      notes.push({
+        tone: 'info',
+        title: `Largest category: ${top.name}`,
+        detail: `${stmtFmt(top.total)} (${Math.round(top.share)}% of all included debits).`,
+      });
+    }
+    if (sumData.failedCount > 0 || sumData.selfTransferCount > 0) {
+      notes.push({
+        tone: 'info',
+        title: 'Clean ledger filtering',
+        detail: `Excluded ${sumData.failedCount} failed, ${sumData.selfTransferCount} self-transfer, and ${sumData.duplicatesSkipped} duplicate entries from totals.`,
+      });
+    }
+    for (const n of notes) {
+      const box = document.createElement('div'); box.className = 'insight-item';
+      const dot = document.createElement('span'); dot.className = 'insight-dot is-' + n.tone;
+      const body = document.createElement('div');
+      const t = document.createElement('p'); t.className = 'insight-title'; t.textContent = n.title;
+      const d = document.createElement('p'); d.className = 'insight-detail'; d.textContent = n.detail;
+      body.appendChild(t); body.appendChild(d);
+      box.appendChild(dot); box.appendChild(body);
+      s.insightsBody.appendChild(box);
+    }
+  }
+
+  // Row-by-row Editable Verification Table with Verbatim Source Evidence
+  if (s.tableBody) {
+    s.tableBody.innerHTML = '';
+    for (const row of stmtState.transactions) {
+      const tr = document.createElement('tr');
+      if (!row.include) tr.classList.add('stmt-row-excluded');
+      if (row.confidence === 'needs-review' && row.include) tr.classList.add('stmt-row-review');
+
+      const tdChk = document.createElement('td'); tdChk.className = 'stmt-chk-col';
+      const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!row.include;
+      chk.addEventListener('change', () => { row.include = chk.checked; renderStatementReport(); });
+      tdChk.appendChild(chk);
+
+      const tdDate = document.createElement('td');
+      const inpDate = document.createElement('input'); inpDate.type = 'date'; inpDate.className = 'stmt-inline-input';
+      inpDate.value = row.date || '';
+      inpDate.addEventListener('change', () => {
+        row.date = inpDate.value;
+        if (row.date) { row.reviewReasons = (row.reviewReasons || []).filter(r => !r.toLowerCase().includes('date')); row.confidence = row.reviewReasons.length ? 'medium' : 'high'; }
+        renderStatementReport();
+      });
+      tdDate.appendChild(inpDate);
+
+      const tdType = document.createElement('td');
+      const selType = document.createElement('select'); selType.className = 'stmt-inline-select';
+      [['expense', 'Expense'], ['income', 'Income']].forEach(([v, l]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = l; selType.appendChild(o);
+      });
+      selType.value = row.type;
+      selType.addEventListener('change', () => {
+        row.type = selType.value;
+        row.category = row.type === 'income' ? (INCOME_CATEGORIES[0]) : (window.StatementParser.classifyCategory(row.party, row.evidence, false));
+        renderStatementReport();
+      });
+      tdType.appendChild(selType);
+
+      const tdParty = document.createElement('td');
+      const inpParty = document.createElement('input'); inpParty.type = 'text'; inpParty.className = 'stmt-inline-input';
+      inpParty.style.width = '100%';
+      inpParty.value = row.party || '';
+      inpParty.addEventListener('change', () => { row.party = inpParty.value.trim() || row.party; renderStatementReport(); });
+      tdParty.appendChild(inpParty);
+      const ev = document.createElement('div'); ev.className = 'stmt-evidence';
+      ev.textContent = `${row.sourceFile}: ${row.evidence}${row.utr ? ' [UTR: ' + row.utr + ']' : ''}`;
+      tdParty.appendChild(ev);
+      if (row.reviewReasons && row.reviewReasons.length) {
+        const rr = document.createElement('div'); rr.className = 'stmt-reason';
+        rr.textContent = row.reviewReasons.join(' · ');
+        tdParty.appendChild(rr);
+      }
+
+      const tdCat = document.createElement('td');
+      const selCat = document.createElement('select'); selCat.className = 'stmt-inline-select';
+      const catChoices = row.type === 'income' ? INCOME_CATEGORIES : CATEGORIES.map(c => c.name);
+      for (const cn of catChoices) { const o = document.createElement('option'); o.value = cn; o.textContent = cn; selCat.appendChild(o); }
+      selCat.value = catChoices.includes(row.category) ? row.category : catChoices[catChoices.length - 1];
+      selCat.addEventListener('change', () => { row.category = selCat.value; renderStatementReport(); });
+      tdCat.appendChild(selCat);
+
+      const tdAmt = document.createElement('td'); tdAmt.className = 'num';
+      const inpAmt = document.createElement('input'); inpAmt.type = 'number'; inpAmt.step = '0.01'; inpAmt.min = '0.01';
+      inpAmt.className = 'stmt-inline-input stmt-inline-amt';
+      inpAmt.value = String(row.amount);
+      inpAmt.addEventListener('change', () => {
+        const v = parseFloat(inpAmt.value);
+        if (Number.isFinite(v) && v > 0) { row.amount = Math.round(v * 100) / 100; renderStatementReport(); }
+      });
+      tdAmt.appendChild(inpAmt);
+
+      const tdSt = document.createElement('td');
+      const pill = document.createElement('span');
+      let pLabel = 'Verified', pCls = 'is-good';
+      if (row.status === 'FAILED') { pLabel = 'Failed'; pCls = 'is-danger'; }
+      else if (row.status === 'PENDING') { pLabel = 'Pending'; pCls = 'is-warn'; }
+      else if (row.status === 'SELF_TRANSFER') { pLabel = 'Self'; pCls = 'is-info'; }
+      else if (row.confidence === 'needs-review') { pLabel = 'Review'; pCls = 'is-warn'; }
+      else if (row.confidence === 'medium') { pLabel = 'Check'; pCls = 'is-info'; }
+      pill.className = 'status-pill ' + pCls;
+      pill.textContent = pLabel;
+      tdSt.appendChild(pill);
+
+      tr.appendChild(tdChk); tr.appendChild(tdDate); tr.appendChild(tdType);
+      tr.appendChild(tdParty); tr.appendChild(tdCat); tr.appendChild(tdAmt); tr.appendChild(tdSt);
+      s.tableBody.appendChild(tr);
+    }
+  }
+  if (s.tableSub) {
+    s.tableSub.textContent = `${stmtState.transactions.length} rows extracted · ${sumData.includedCount} included in report & import`;
+  }
+}
+
+function exportStatementReportCsv() {
+  if (!stmtState || !stmtState.transactions.length) return;
+  const rows = [['Date', 'Type', 'Merchant/Party', 'Category', 'Classification', 'Amount', 'Currency', 'Status', 'Confidence', 'UTR', 'Included', 'SourceFile', 'SourceEvidence']];
+  for (const r of stmtState.transactions) {
+    rows.push([
+      r.date || '', r.type === 'income' ? 'Income' : 'Expense', r.party || '', r.category || '',
+      r.intent || '', r.amount.toFixed(2), stmtState.currency || prefs.currency,
+      r.status || 'SUCCESS', r.confidence || 'high', r.utr || '',
+      r.include ? 'YES' : 'NO', r.sourceFile || '', r.evidence || '',
+    ]);
+  }
+  const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
+  NativeBridge.exportFile(`spendtrack-statement-report.csv`, 'text/csv;charset=utf-8', csv, 'save');
+}
+
+function getEmbeddedImageSrc(imgId) {
+  const el = $(imgId);
+  if (!el || !el.getAttribute) return '';
+  const src = el.getAttribute('src') || '';
+  if (src.startsWith('data:')) return src;
+  return src;
+}
+
+function exportStatementReportPdf() {
+  if (!stmtState) return;
+  const sd = stmtState.summary;
+  const hasIssues = sd.needsReviewCount > 0 || !sd.reconciled;
+  const imgSrc = getEmbeddedImageSrc(hasIssues ? 'reportSavingsAsset' : 'reportVerifiedAsset');
+  const donutSvg = buildInlineDonutSvgString(sd.categories, sd.totalExpense);
+  const includedRows = stmtState.transactions.filter(r => r.include);
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stmtState.sourceApp)} Statement Analysis</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 28px; line-height: 1.45; font-size: 12.5px; }
+    .cover { display: grid; grid-template-columns: 1.5fr 1fr; border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+    .cover-copy { padding: 20px; }
+    .cover-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #1d4ed8; margin-bottom: 4px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; max-height: 160px; display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
+    .kpi small { font-size: 10px; color: #6b7280; text-transform: uppercase; font-weight: 700; display: block; }
+    .kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; align-items: start; }
+    .panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; }
+    .audit { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 14px; background: #f3f4f6; border-radius: 8px; margin-bottom: 16px; font-size: 11.5px; }
+    h3 { margin: 0 0 8px; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 7px; text-align: left; }
+    th { background: #f9fafb; font-size: 10.5px; text-transform: uppercase; color: #4b5563; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pos { color: #047857; } .neg { color: #b91c1c; }
+    .donut-wrap { display: flex; gap: 14px; align-items: center; }
+  </style></head><body>
+  <div class="cover">
+    <div class="cover-copy">
+      <div class="cover-eyebrow">${escapeHtml(stmtState.sourceApp)} · Zero-Hallucination Audit</div>
+      <h1>Expense &amp; Savings Statement Report</h1>
+      <div>Account holder: <strong>${escapeHtml(getOwnerName())}</strong></div>
+      <div>Period: ${escapeHtml(sd.dateFrom || '—')} to ${escapeHtml(sd.dateTo || '—')} · Generated ${escapeHtml(todayISO())}</div>
+    </div>
+    ${imgSrc ? `<img src="${imgSrc}" alt="">` : ''}
+  </div>
+  <div class="kpis">
+    <div class="kpi"><small>Total Expenses</small><strong>${escapeHtml(stmtFmt(sd.totalExpense))}</strong><div>${sd.debitCount} debits</div></div>
+    <div class="kpi"><small>Total Income</small><strong class="pos">${escapeHtml(stmtFmt(sd.totalIncome))}</strong><div>${sd.creditCount} credits</div></div>
+    <div class="kpi"><small>Net Savings</small><strong class="${sd.netSavings >= 0 ? 'pos' : 'neg'}">${escapeHtml((sd.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sd.netSavings)))}</strong><div>${sd.savingsRate != null ? sd.savingsRate + '% retained' : 'No credits'}</div></div>
+    <div class="kpi"><small>Avg Daily Spend</small><strong>${escapeHtml(stmtFmt(sd.avgDailySpend))}</strong><div>${sd.daySpan} day span</div></div>
+  </div>
+  <div class="audit">
+    <span><strong>Included:</strong> ${sd.includedCount}</span>
+    <span><strong>Failed skipped:</strong> ${sd.failedCount}</span>
+    <span><strong>Self-transfers skipped:</strong> ${sd.selfTransferCount}</span>
+    <span><strong>Duplicates removed:</strong> ${sd.duplicatesSkipped}</span>
+    <span><strong>Needs review:</strong> ${sd.needsReviewCount}</span>
+    <span><strong>Reconciliation:</strong> ${sd.statedDebits != null ? (sd.reconciled ? 'Exact match' : 'Diff ' + stmtFmt(sd.debitDiff || 0)) : 'No stated total in PDF'}</span>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Category Breakdown</h3>
+      <div class="donut-wrap">
+        ${donutSvg}
+        <table style="flex:1"><tbody>
+          ${sd.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(stmtFmt(c.total))}</td><td class="num">${Math.round(c.share)}%</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Top Merchants</h3>
+      <table><thead><tr><th>Merchant</th><th class="num">Tx</th><th class="num">Total</th></tr></thead><tbody>
+        ${sd.topMerchants.map(m => `<tr><td>${escapeHtml(m.name)}</td><td class="num">${m.count}</td><td class="num">${escapeHtml(stmtFmt(m.total))}</td></tr>`).join('') || '<tr><td colspan="3">No merchants</td></tr>'}
+      </tbody></table>
+    </div>
+  </div>
+  <h3>Itemized Verified Transactions (${includedRows.length})</h3>
+  <table><thead><tr><th>Date</th><th>Type</th><th>Merchant</th><th>Category</th><th>UTR</th><th class="num">Amount</th></tr></thead><tbody>
+    ${includedRows.map(r => `<tr><td>${escapeHtml(r.date || '—')}</td><td>${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
+  </tbody></table>
+  <p style="margin-top:16px;font-size:10.5px;color:#6b7280">Generated 100% locally by SpendTrack. Every line reflects verbatim text extracted from the source PDF or screenshot.</p>
+  </body></html>`;
+
+  NativeBridge.printHtml(`SpendTrack_${stmtState.sourceApp.replace(/\s+/g, '_')}_Report`, html);
+}
+
+function importVerifiedStatementRows() {
+  if (!stmtState) return;
+  const toImport = stmtState.transactions.filter(r => r.include && r.amount > 0 && r.date);
+  const missingDate = stmtState.transactions.filter(r => r.include && !r.date).length;
+  if (missingDate > 0) {
+    toast(`${missingDate} included row(s) are missing a date — fill or uncheck them first.`);
+    return;
+  }
+  if (!toImport.length) {
+    toast('No checked rows ready to import.');
+    return;
+  }
+  let added = 0;
+  for (let i = 0; i < toImport.length; i++) {
+    const r = toImport[i];
+    expenses.push({
+      id: Date.now() + i,
+      amount: r.amount,
+      category: r.category,
+      date: r.date,
+      note: `${r.party}${r.utr ? ' #' + r.utr.slice(-6) : ''}`.slice(0, 90),
+      type: r.type === 'income' ? 'income' : 'expense',
+      payMethod: r.sourceApp === 'Google Pay' ? 'UPI' : (r.sourceApp === 'PhonePe' ? 'UPI' : 'Bank'),
+      intent: r.type === 'income' ? 'Income' : (r.intent || 'Want'),
+      utr: r.utr || '',
+    });
+    added++;
+  }
+  if (stmtState.currency && prefs.currency !== stmtState.currency) {
+    prefs.currency = stmtState.currency;
+    savePrefs();
+    moneyFmt.recompile();
+  }
+  saveExpenses();
+  selectedMonth = monthOf(toImport[0].date);
+  NativeBridge.haptic('success');
+  renderAll();
+  switchTab('overview');
+  toast(`Imported ${added} verified statement entries.`);
+}
+
+async function handleBrowserStatementFiles(fileList) {
+  const files = [...(fileList || [])];
+  if (!files.length) return;
+  setStmtStatus(`Reading ${files.length} file(s) locally…`);
+  const extracted = [];
+  for (const f of files) {
+    const name = f.name || 'statement';
+    const lower = name.toLowerCase();
+    try {
+      if (lower.endsWith('.pdf') || f.type === 'application/pdf') {
+        const buf = await f.arrayBuffer();
+        const lines = await window.StatementParser.extractPdfTextInBrowser(buf);
+        if (lines.length < 3) {
+          extracted.push({ name, kind: 'pdf', method: 'pdf-text', error: 'No selectable text found (likely a scanned PDF). Use the Android app for offline OCR, or paste text below.' });
+        } else {
+          extracted.push({ name, kind: 'pdf', method: 'pdf-text', pages: 1, charCount: lines.join('\n').length, lines, rawText: lines.join('\n') });
+        }
+      } else if (lower.endsWith('.csv') || lower.endsWith('.txt') || f.type.startsWith('text/')) {
+        const text = await f.text();
+        const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        extracted.push({ name, kind: lower.endsWith('.csv') ? 'csv' : 'text', method: lower.endsWith('.csv') ? 'csv' : 'plain-text', pages: 1, charCount: text.length, lines, rawText: text });
+      } else if (f.type.startsWith('image/')) {
+        extracted.push({ name, kind: 'image', method: 'image-ocr', error: 'Screenshot OCR runs offline inside the SpendTrack Android APK. On desktop browser, upload the PDF/CSV statement or paste copied text.' });
+      }
+    } catch (err) {
+      extracted.push({ name, kind: 'pdf', error: err.message || 'Could not read file.' });
+    }
+  }
+  processExtractedFilesPayload({ files: extracted });
+}
+
+function bindStatementScanner() {
+  const s = getStmtEls();
+  if (s.heroScanBtn) s.heroScanBtn.addEventListener('click', () => switchTab('scanner'));
+  if (s.pickBtn) {
+    s.pickBtn.addEventListener('click', () => {
+      NativeBridge.haptic('light');
+      if (NativeBridge.isNative() && window.SpendTrackNative.pickStatementFiles) {
+        setStmtStatus('Opening file picker…');
+        window.SpendTrackNative.pickStatementFiles();
+      } else if (s.fileInput) {
+        s.fileInput.click();
+      }
+    });
+  }
+  if (s.fileInput) {
+    s.fileInput.addEventListener('change', () => {
+      if (s.fileInput.files && s.fileInput.files.length) handleBrowserStatementFiles(s.fileInput.files);
+      s.fileInput.value = '';
+    });
+  }
+  if (s.pasteToggle && s.pasteBox) {
+    s.pasteToggle.addEventListener('click', () => {
+      s.pasteBox.hidden = !s.pasteBox.hidden;
+      if (!s.pasteBox.hidden && s.pasteArea) s.pasteArea.focus();
+    });
+  }
+  if (s.analyzePasteBtn && s.pasteArea) {
+    s.analyzePasteBtn.addEventListener('click', () => {
+      const text = (s.pasteArea.value || '').trim();
+      if (!text) { toast('Paste statement text first.'); return; }
+      const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      processExtractedFilesPayload({ files: [{ name: 'Pasted statement', kind: 'text', method: 'pasted-text', pages: 1, charCount: text.length, lines, rawText: text }] });
+    });
+  }
+  if (s.sampleBtn) {
+    s.sampleBtn.addEventListener('click', () => {
+      const lines = STMT_SAMPLE_TEXT.split('\n');
+      processExtractedFilesPayload({ files: [{ name: 'PhonePe_Dec2026_Sample.pdf', kind: 'pdf', method: 'pdf-text', pages: 1, charCount: STMT_SAMPLE_TEXT.length, lines, rawText: STMT_SAMPLE_TEXT }] });
+    });
+  }
+  if (s.importBtn) s.importBtn.addEventListener('click', importVerifiedStatementRows);
+  if (s.exportPdfBtn) s.exportPdfBtn.addEventListener('click', exportStatementReportPdf);
+  if (s.exportCsvBtn) s.exportCsvBtn.addEventListener('click', exportStatementReportCsv);
+  if (s.clearBtn) s.clearBtn.addEventListener('click', () => { stmtState = null; renderStatementReport(); setStmtStatus(''); });
+  if (s.selectAllBtn) {
+    s.selectAllBtn.addEventListener('click', () => {
+      if (!stmtState) return;
+      stmtState.transactions.forEach(r => { if (r.status === 'SUCCESS') r.include = true; });
+      renderStatementReport();
+    });
+  }
+  if (s.unselectFlaggedBtn) {
+    s.unselectFlaggedBtn.addEventListener('click', () => {
+      if (!stmtState) return;
+      stmtState.transactions.forEach(r => { if (r.confidence === 'needs-review' || r.status !== 'SUCCESS') r.include = false; });
+      renderStatementReport();
+    });
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__onStatementProgress = (msg) => setStmtStatus(msg);
+    window.__onStatementExtracted = (jsonStr) => processExtractedFilesPayload(jsonStr);
+  }
+}
+
 initTheme();
 bindEvents();
+bindStatementScanner();
 initTableToggles();
 switchTab(activeTab);
 renderAll();

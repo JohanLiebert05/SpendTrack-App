@@ -64,6 +64,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += setOf(
                 "META-INF/AL2.0",
@@ -84,4 +87,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.12.4")
     implementation("androidx.webkit:webkit:1.15.0")
+    // Bundled 100% offline on-device OCR for PhonePe / GPay screenshots & scanned PDF statements
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

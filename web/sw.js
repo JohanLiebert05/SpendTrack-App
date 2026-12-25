@@ -1,8 +1,9 @@
-const CACHE_NAME = 'spendtrack-v1.2.0';
+const CACHE_NAME = 'spendtrack-v1.2.0-updated';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './statement-parser.js',
   './app.js',
   './icon.svg',
   './manifest.webmanifest',
@@ -10,13 +11,16 @@ const ASSETS = [
   './assets/feature-analytics.jpg',
   './assets/feature-goals.jpg',
   './assets/feature-advisor.jpg',
-  './assets/empty-ledger.jpg'
+  './assets/empty-ledger.jpg',
+  './assets/feature-scanner.jpg',
+  './assets/report-savings.jpg',
+  './assets/report-verified.jpg'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS).catch(() => cache.addAll(['./', './index.html', './styles.css', './app.js'])))
+      .then(cache => cache.addAll(ASSETS).catch(() => cache.addAll(['./', './index.html', './styles.css', './statement-parser.js', './app.js'])))
       .then(() => self.skipWaiting())
   );
 });

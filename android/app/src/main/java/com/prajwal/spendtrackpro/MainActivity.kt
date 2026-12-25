@@ -47,6 +47,36 @@ class MainActivity : AppCompatActivity() {
     private var pendingShortcutAction: String? = null
     private var pageReady = false
 
+    private val statementPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            evalJs("window.__onStatementExtracted && window.__onStatementExtracted(null)")
+            return@registerForActivityResult
+        }
+        val uris = mutableListOf<Uri>()
+        result.data?.data?.let { uris.add(it) }
+        result.data?.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { uris.add(it) }
+            }
+        }
+        if (uris.isEmpty()) {
+            evalJs("window.__onStatementExtracted && window.__onStatementExtracted(null)")
+            return@registerForActivityResult
+        }
+        evalJs("window.__onStatementProgress && window.__onStatementProgress('Reading ${uris.size} file(s) on-device…')")
+        Thread {
+            val payload = try {
+                StatementExtractor.extractAll(this, uris)
+            } catch (e: Exception) {
+                JSONObject().put("error", e.message ?: "Failed to read selected file(s).")
+            }
+            val quoted = JSONObject.quote(payload.toString())
+            evalJs("window.__onStatementExtracted && window.__onStatementExtracted($quoted)")
+        }.start()
+    }
+
     private val openDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -398,6 +428,23 @@ class MainActivity : AppCompatActivity() {
         }
         pWebView.loadDataWithBaseURL("https://appassets.androidplatform.net/", htmlContent, "text/html", "UTF-8", null)
         printWebView = pWebView
+    }
+
+    fun launchStatementPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain", "text/csv")
+            )
+        }
+        try {
+            statementPickerLauncher.launch(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No file picker available on this device.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     @Suppress("DEPRECATION")

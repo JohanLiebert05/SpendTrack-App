@@ -1,18 +1,18 @@
-# Version 1.2.0
+# Version 1.2.0 (Updated)
 
-A complete visual, readability, and smoothness overhaul for Android and Web.
+Updated `v1.2.0` build adding an **on-device PhonePe & Google Pay statement and screenshot analyzer** alongside the 120Hz rendering, theme, and layout overhaul.
 
-### Highlights
-- **120Hz refresh-rate & smoother rendering**
-  - Android now queries `display.supportedModes` and selects the highest matching refresh rate (90Hz / 120Hz / 144Hz where supported by the screen), keeps Chromium's hardware tile compositor active (`LAYER_TYPE_NONE`), and removes deprecated WebView flags.
-  - Removed heavy scrolling bottlenecks from CSS (`background-attachment: fixed`, large fixed blur layers, and stacked `backdrop-filter` passes across cards and navigation bars) in favor of solid elevated surfaces and crisp compositor-only `transform` / `opacity` transitions.
-- **Redesigned theme system (12 curated themes, WCAG AA verified)**
-  - Replaced the previous cluttered theme list with 12 cohesive, restrained themes: *Mercury*, *Editorial*, *Swiss Ledger*, *Graphite*, *Nordic Mist*, *Private Bank*, *Titanium*, *Espresso*, *Oceanic Slate*, *Kyoto Matcha*, *Obsidian Gold*, and *AMOLED Pure* (legacy saved theme IDs migrate automatically).
-  - Fixed unreadable `<select>` dropdown options on Android WebView, status pills, theme-gallery badges, and dark/light overlay contrast. All **176 theme color pairings** pass WCAG AA (`≥ 4.5:1`).
-  - Replaced Unicode emojis across navigation, buttons, and quick-add chips with consistent stroke SVG icons.
-- **Cleaner hierarchy, wording & editorial imagery**
-  - Simplified Overview layout: clear primary spend anchor, inline Income / Net Balance / Savings Rate row, budget pace bar, 4 non-duplicated snapshot tiles, compact category mix preview, and plain-language observations.
-  - Bundled 5 lightweight offline studio-lit editorial photographs (`hero`, `analytics`, `goals`, `assistant`, and `empty ledger`) right inside the APK and standalone web bundle (`INTERNET` permission is still not requested).
-  - Matched SVG donut chart ring colors directly to active theme CSS variables (`--series-1` through `--series-8`).
-  - Fixed mobile header wrapping/ordering across `390px` standard phones and `320px` compact/foldable cover screens.
-  - Refreshed the app icon to a cleaner minimalist geometric bar mark.
+### New in this update
+- **PhonePe & Google Pay Screenshot + PDF Statement Reader (`Statements` tab)**
+  - **Dual offline extraction engine (Android):** exact PDF vector text & `ToUnicode` CMap decoding (`FlateDecode` streams) first for zero OCR errors, with automatic fallback to `PdfRenderer` + **bundled offline ML Kit Text Recognition (`16.0.1`)** for scanned PDFs and PNG/JPG/WEBP screenshots. SpendTrack's own code makes zero network requests (note: ML Kit transitively merges `INTERNET` and `ACCESS_NETWORK_STATE` via Google's `datatransport` library, though OCR itself runs fully offline using the bundled model).
+  - **Zero-hallucination design:** every parsed entry stores its exact verbatim source line, file name, OCR/PDF method, UTR/Transaction ID, status, and confidence level. Missing dates are never invented, unreadable OCR digits (such as `₹1O0.00`) are rejected with an explicit warning, and ambiguous entries are highlighted for review before import.
+  - **Automatic filtering & deduplication:** isolates `FAILED`, `PENDING`, and `SELF_TRANSFER` entries so they do not inflate totals, deduplicates overlapping multi-screenshot batches by UTR or exact transaction fingerprint, and skips auto-selecting transactions whose UTR already exists in your ledger.
+  - **Mathematical reconciliation:** compares extracted debit/credit sums against any printed `Total Debits` / `Total Credits` line inside the statement PDF and reports either an exact match or the precise difference.
+  - **Visual Expense & Savings Report:** displays editorial cover imagery, debit/credit/net savings/avg daily spend KPIs, category donut and share bars, Needs/Wants/SIP cashflow breakdown, top merchants ranking, and an editable row-by-row audit table.
+  - **Exports:** export the full analyzed report with source evidence as **CSV**, or generate a formatted **PDF Report** (with embedded cover imagery, inline SVG category donut, reconciliation summary, top merchants, and itemized ledger) via Android `PrintManager`.
+  - **Browser support:** standalone web version supports selectable PDF statements (`DecompressionStream`), CSV/TXT upload, and pasted statement text.
+
+### Included from v1.2.0
+- Native highest-refresh-rate display mode selection (90Hz / 120Hz / 144Hz where supported) and compositor-only animations.
+- 12 calibrated WCAG AA verified themes (all 176 text/surface/accent/pill pairings `≥ 4.5:1`).
+- Consistent stroke SVG icons, 5 offline editorial section photographs, minimalist app icon, and fixed `320px`–`390px` mobile header/navigation layouts.

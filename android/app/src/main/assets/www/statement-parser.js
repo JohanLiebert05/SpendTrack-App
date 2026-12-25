@@ -22,13 +22,14 @@
   };
 
   const CATEGORY_RULES = [
-    { category: 'Bills & Utilities', re: /\b(rent|pg|hostel|electric|electricity|bescom|msedcl|tata power|power|water|bwssb|gas|indane|hp gas|bharat gas|cylinder|broadband|act fibernet|airtel|jio|vi |vodafone|bsnl|wifi|internet|recharge|postpaid|prepaid|bill|insurance|lic|emi|loan|mortgage|maintenance|fastag|municipal|property tax)\b/i },
-    { category: 'Food',              re: /\b(swiggy|zomato|zepto|blinkit|instamart|bigbasket|dmart|avenue supermarts?|more supermarket|reliance fresh|star bazaar|provision store|grocer|grocery|groceries|restaurant|cafe|coffee|starbucks|ccd|chai|tea|bakery|cake|cake mane|pizza|dominos|kfc|mcdonald|burger|subway|biryani|dosa|thali|darshini|tiffen|tiffin|vada pav|chats?|chaats?|pedha|smoky docky|vishnu grand|krishna vaibhava|guru krupa|veg|mess|canteen|food|sweets?|milk|nandini|amul|fruit|vegetable|dine|lunch|dinner|breakfast|snacks)\b/i },
-    { category: 'Transport',         re: /\b(uber|uber india|ola|rapido|namma yatri|blusmart|indrive|cab|taxi|auto|rickshaw|metro|bmrc|bmrcl|dmrc|bmtc|ksrtc|kkrtc|kalyana karnataka|road transport|depot manager|redbus|abhibus|irctc|rail|train|bus|indigo|air india|spicejet|vistara|flight|petrol|diesel|fuel|hpcl|bpcl|ioc|indian oil|shell|ev charge|parking|toll|transit|commute)\b/i },
-    { category: 'Shopping',          re: /\b(amazon|flipkart|myntra|ajio|nykaa|meesho|tatacliq|reliance digital|croma|apple|decathlon|ikea|zudio|westside|max fashion|h&m|zara|uniqlo|mall|shop|shopping|store|mart|electronics|shoes|clothes|fashion|accessor(?:y|ies|ie)|watch|bag|gift|stationery|bazaar)\b/i },
-    { category: 'Entertainment',     re: /\b(bookmyshow|pvr|inox|cinepolis|cinema|movie|netflix|spotify|prime|amazon prime|hotstar|jiohotstar|disney|youtube|apple music|sony liv|zee5|steam|playstation|xbox|gaming|game|concert|event|club|trip|hotel|oyorooms|oyo|airbnb|makemytrip|goibibo|agoda|resort|travel)\b/i },
+    // Transport / Travel checked BEFORE generic words so "Kalyana Karnataka Road Transport" NEVER falls into Education
+    { category: 'Transport',         re: /\b(uber|uber india|ola|rapido|namma yatri|blusmart|indrive|cab|taxi|auto|rickshaw|metro|bmrc|bmrcl|madavara|peenya industry|visveshwaraya|dmrc|bmtc|ksrtc|kkrtc|kalyana karnataka|road transport|depot manager|redbus|abhibus|irctc|rail|train|bus|indigo|air india|spicejet|vistara|flight|petrol|diesel|fuel|hpcl|bpcl|ioc|indian oil|shell|ev charge|parking|toll|fastag|transit|commute)\b/i },
+    { category: 'Education',         re: /\b(state project monitoring|spmu|unified and university|college|university|school|tuition|semester|exam|fees|fee|udemy|coursera|edx|upgrad|scaler|byjus|unacademy|pw|physicswallah|allen|coaching|book|books|kindle|xerox|print|stationery|course|workshop|certification)\b/i },
     { category: 'Health',            re: /\b(apollo|medplus|1mg|tata 1mg|pharmeasy|netmeds|pharmacy|medicals?|chemist|medicine|hospital|manipal|fortis|max health|clinic|doctor|diagnostic|lal path|thyrocare|lab|dentist|eye|optical|lenskart|gym|cult|cult\.fit|fitness|yoga|protein|supplement|therapy)\b/i },
-    { category: 'Education',         re: /\b(college|university|project monitoring|school|tuition|semester|exam|fees|fee|udemy|coursera|edx|upgrad|scaler|byjus|unacademy|pw|physicswallah|allen|coaching|book|books|kindle|xerox|print|stationery|course|workshop|certification)\b/i },
+    { category: 'Bills & Utilities', re: /\b(rent|pg|hostel|electric|electricity|bescom|msedcl|tata power|power|water|bwssb|gas|indane|hp gas|bharat gas|cylinder|broadband|act fibernet|airtel|jio|vi |vodafone|bsnl|wifi|internet|recharge|postpaid|prepaid|bill|insurance|lic|emi|loan|mortgage|maintenance|municipal|property tax)\b/i },
+    { category: 'Food',              re: /\b(swiggy|zomato|zepto|blinkit|instamart|bigbasket|dmart|avenue supermarts?|more supermarket|reliance fresh|star bazaar|provision store|grocer|grocery|groceries|restaurant|cafe|coffee|starbucks|ccd|chai|tea|bakery|cake|cake mane|pizza|dominos|kfc|mcdonald|burger|subway|biryani|dosa|thali|darshini|tiffen|tiffin|vada pav|chats?|chaats?|pedha|smoky docky|vishnu grand|krishna vaibhava|guru krupa|veg|mess|canteen|food|sweets?|milk|nandini|amul|fruit|vegetable|dine|lunch|dinner|breakfast|snacks)\b/i },
+    { category: 'Shopping',          re: /\b(amazon|flipkart|myntra|ajio|nykaa|meesho|tatacliq|reliance digital|croma|apple|decathlon|ikea|zudio|westside|max fashion|h&m|zara|uniqlo|mall|shop|shopping|store|mart|electronics|shoes|clothes|fashion|accessor(?:y|ies|ie)|watch|bag|gift|bazaar)\b/i },
+    { category: 'Entertainment',     re: /\b(bookmyshow|pvr|inox|cinepolis|cinema|movie|netflix|spotify|prime|amazon prime|hotstar|jiohotstar|disney|youtube|apple music|sony liv|zee5|steam|playstation|xbox|gaming|game|concert|event|club|trip|hotel|oyorooms|oyo|airbnb|makemytrip|goibibo|agoda|resort|travel)\b/i },
   ];
 
   const INCOME_RULES = [
@@ -48,8 +49,19 @@
   const CREDIT_HINTS = /\b(received from|credited|credit(?:ed)? to|refund(?:ed)?|cashback|money received|deposited|\bCR\b|\+\s*(?:₹|Rs\.?|INR))/i;
   // Bank account / settlement metadata lines appearing INSIDE PhonePe and GPay blocks
   // (e.g. "Paid to Punjab National Bank 3266" inside a GPay Received block, or "Paid by XXXXXX3266" in PhonePe)
+  const GREEN_MARKER_RE = /\s*\[GREEN_AMT\]\s*/g;
+  const BANK_NAME_RE = /\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small|paytm payments|airtel payments)\b/i;
   const BANK_SETTLEMENT_RE = /^(?:paid\s+by|debited\s+from|credited\s+to)\s+|^(?:paid\s+to)\s+(?:[A-Za-z&.\s]+?\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small|paytm payments|airtel payments)\b[\sA-Z*X\-\d]{0,16}|[*Xx]{3,}\d{2,6})\s*$/i;
+  const GPAY_CREDIT_BANK_RE = /^paid\s+to\s+[^\n]*\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small)\b/i;
+  const GPAY_DEBIT_BANK_RE = /^paid\s+by\s+/i;
   const META_LINE_RE = /^(?:transaction\s*id|upi\s*transaction\s*id|google\s*transaction\s*id|utr(?:\s*no\.?)?|ref(?:\s*no\.?)?|paid\s+by|debited\s+from|credited\s+to)\b/i;
+
+  function stripGreenTag(s) {
+    return String(s || '').replace(GREEN_MARKER_RE, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
+  function hasGreenTag(s) {
+    return /\[GREEN_AMT\]/.test(String(s || ''));
+  }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -130,27 +142,48 @@
   }
 
   /**
-   * Parse currency amounts strictly. Prefers explicit currency symbols (₹ / Rs / INR / $),
-   * handles Indian lakh/crore grouping (e.g. ₹1,25,000.50), rejects UTR/phone numbers.
+   * Parse currency amounts strictly. Prefers explicit currency symbols (₹ / Rs / INR),
+   * handles Indian lakh/crore grouping (e.g. ₹1,25,000.50), recovers safe OCR-dropped ₹
+   * on right-column / standalone amount cells, and rejects UTR/phone/account numbers.
    */
-  function parseAmountFromLine(line) {
-    const s = String(line || '');
-    // Zero-hallucination guard: reject currency amounts corrupted with OCR letters (e.g., ₹1O0.00)
+  function parseAmountFromLine(line, allowBare = false) {
+    const rawWithTag = String(line || '');
+    const isGreen = hasGreenTag(rawWithTag);
+    const s = stripGreenTag(rawWithTag);
+
+    // Zero-hallucination guard: reject currency amounts corrupted with OCR letters inside digits (e.g., ₹1O0.00)
     if (/(?:₹|Rs\.?|INR|â‚¹)\s*[0-9,]*[OoIl][0-9,OoIl]*(?:\.[0-9OoIl]{1,2})?(?=\s|$|\|)/i.test(s)) {
-      return { amount: 0, sign: '', explicit: false, ocrAmbiguous: true, raw: s.trim() };
+      return { amount: 0, sign: '', explicit: false, isGreen, ocrAmbiguous: true, raw: s.trim() };
     }
-    const explicitRe = /([+\-−])?\s*(?:₹|Rs\.?|INR|â‚¹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![A-Za-z0-9])\s*([+\-]|DR|CR)?/i;
+
+    // 1. Explicit currency symbol (₹ / Rs / INR / â‚¹ / € / £ / ¥)
+    const explicitRe = /([+\-−])?\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![A-Za-z0-9])\s*([+\-]|DR|CR)?/i;
     let m = s.match(explicitRe);
     if (m) {
       const val = parseFloat(m[2].replace(/,/g, ''));
       if (Number.isFinite(val) && val > 0 && val <= 100000000) {
         const sign = (m[1] === '-' || m[1] === '−' || m[3] === '-' || /^DR$/i.test(m[3] || '')) ? 'DR'
           : (m[1] === '+' || m[3] === '+' || /^CR$/i.test(m[3] || '')) ? 'CR' : '';
-        return { amount: Math.round(val * 100) / 100, sign, explicit: true, raw: m[0].trim() };
+        return { amount: Math.round(val * 100) / 100, sign, explicit: true, isGreen, raw: m[0].trim() };
       }
     }
 
-    // OCR sometimes drops ₹ or reads it as "2" / "?" before a decimal amount right after DEBIT/CREDIT or "|"
+    // 2. OCR-mangled ₹ prefix glued before digits on a right-side column OR standalone cell
+    //    (Latin ML Kit commonly reads ₹ as "r", "R", "t", "F", "?", or drops it completely!)
+    const segs = s.split('|').map(x => x.trim()).filter(Boolean);
+    const tailSeg = segs.length ? segs[segs.length - 1] : s.trim();
+    const mangledRe = /^([+\-−])?\s*(?:[?rRtF₹€£¥]|Re\.?)\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(DR|CR)?$/i;
+    const mm = tailSeg.match(mangledRe);
+    if (mm && (segs.length >= 2 || isGreen || allowBare)) {
+      const val = parseFloat(mm[2].replace(/,/g, ''));
+      if (Number.isFinite(val) && val > 0 && val <= 100000000) {
+        const sign = (mm[1] === '-' || mm[1] === '−' || /^DR$/i.test(mm[3] || '')) ? 'DR'
+          : (mm[1] === '+' || /^CR$/i.test(mm[3] || '')) ? 'CR' : '';
+        return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, raw: tailSeg };
+      }
+    }
+
+    // 3. Explicit decimal amount (e.g. 5,314.70 or 23.70) even without ₹ symbol
     const colMatches = [...s.matchAll(/([+\-−])?\s*(?:[₹?]\s*)?(\d{1,3}(?:,\d{2,3})*\.\d{2}|\d+\.\d{2})\s*(DR|CR)?/gi)];
     for (const cm of colMatches) {
       const rawNum = cm[2].replace(/,/g, '');
@@ -158,13 +191,51 @@
       if (Number.isFinite(val) && val > 0 && val <= 100000000) {
         const sign = (cm[1] === '-' || cm[1] === '−' || /^DR$/i.test(cm[3] || '')) ? 'DR'
           : (cm[1] === '+' || /^CR$/i.test(cm[3] || '')) ? 'CR' : '';
-        return { amount: Math.round(val * 100) / 100, sign, explicit: false, raw: cm[0].trim() };
+        return { amount: Math.round(val * 100) / 100, sign, explicit: false, isGreen, raw: cm[0].trim() };
+      }
+    }
+
+    // 4. Immediately after DEBIT / CREDIT keyword ("DEBIT 300")
+    const debitCreditAmt = s.match(/\b(DEBIT|CREDIT)\s+(?:[₹?rRtF€£¥]\s*)?(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d{1,6}(?:\.\d{1,2})?)\s*$/i);
+    if (debitCreditAmt) {
+      const val = parseFloat(debitCreditAmt[2].replace(/,/g, ''));
+      if (Number.isFinite(val) && val > 0 && val <= 10000000) {
+        return {
+          amount: Math.round(val * 100) / 100,
+          sign: /^CREDIT$/i.test(debitCreditAmt[1]) ? 'CR' : 'DR',
+          explicit: false,
+          ocrRupeeRecovered: true,
+          isGreen,
+          raw: debitCreditAmt[0].trim(),
+        };
+      }
+    }
+
+    // 5. Bare integer/formatted amount ONLY in trusted amount positions:
+    //    - Rightmost pipe-separated column (e.g. "02 Nov, 2026 | Received from ARJUN | 300")
+    //    - Green-ink OCR cell ("300 [GREEN_AMT]")
+    //    - Standalone line inside a transaction card when allowBare === true
+    if ((segs.length >= 2 || isGreen || allowBare) &&
+        !/^(?:page|transaction\s*id|upi\s*transaction\s*id|utr|ref|paid\s+by)/i.test(tailSeg)) {
+      const bareRe = /^([+\-−])?\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d{1,6}(?:\.\d{1,2})?)\s*(DR|CR)?$/i;
+      const bm = tailSeg.match(bareRe);
+      if (bm && (segs.length >= 2 || isGreen || (allowBare && !META_LINE_RE.test(s) && !BANK_NAME_RE.test(s)))) {
+        const cleanDigits = bm[2].replace(/,/g, '');
+        const isBareYear = !bm[2].includes(',') && !bm[2].includes('.') && /^(?:20[0-4]\d)$/.test(cleanDigits);
+        if (!isBareYear && cleanDigits.length <= 8 && !/^0\d{2,}$/.test(cleanDigits)) {
+          const val = parseFloat(cleanDigits);
+          if (Number.isFinite(val) && val > 0 && val <= 10000000) {
+            const sign = (bm[1] === '-' || bm[1] === '−' || /^DR$/i.test(bm[3] || '')) ? 'DR'
+              : (bm[1] === '+' || /^CR$/i.test(bm[3] || '')) ? 'CR' : '';
+            return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, raw: tailSeg };
+          }
+        }
       }
     }
 
     // Check for OCR typo where ₹ followed by O/o instead of 0
     if (/(?:₹|Rs\.?|INR)\s*[0-9,]*[Oo][0-9.,]*/i.test(s)) {
-      return { amount: 0, sign: '', explicit: false, ocrAmbiguous: true, raw: s.trim() };
+      return { amount: 0, sign: '', explicit: false, isGreen, ocrAmbiguous: true, raw: s.trim() };
     }
     return null;
   }
@@ -191,15 +262,15 @@
     const cm = t.match(cRe);
     if (cm) statedCredits = parseFloat(cm[1].replace(/,/g, ''));
 
-    // Google Pay PDF header summary blocks:
-    //   "Sent\n₹5,314.70"   or   "Sent  |  ₹5,314.70"
-    //   "Received\n₹11,630" or   "Received  |  ₹11,630"
+    // Google Pay PDF header summary blocks (handles dropped ₹ / pipe-separated OCR too):
+    //   "Sent\n₹5,314.70"   or   "Sent  |  5,314.70"
+    //   "Received\n₹11,630" or   "Received  |  11,630 [GREEN_AMT]"
     if (statedDebits == null) {
-      const gpSent = t.match(/(?:^|\n)\s*Sent\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+      const gpSent = t.match(/(?:^|\n)\s*Sent\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
       if (gpSent) statedDebits = parseFloat(gpSent[1].replace(/,/g, ''));
     }
     if (statedCredits == null) {
-      const gpRecv = t.match(/(?:^|\n)\s*Received\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+      const gpRecv = t.match(/(?:^|\n)\s*Received\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
       if (gpRecv) statedCredits = parseFloat(gpRecv[1].replace(/,/g, ''));
     }
 
@@ -239,16 +310,16 @@
   }
 
   function cleanParty(str) {
-    return String(str || '')
+    return stripGreenTag(str)
       .replace(/^(?:paid to|sent to|received from|payment to|transfer to|money sent to|money received from|refund from|to:|from:|to\s+|from\s+)\s*/i, '')
       .replace(/\s*\|\s*.*$/, '')
-      .replace(/\s*\b(?:DEBIT|CREDIT)\b(?:\s*(?:₹|Rs\.?|INR|â‚¹)?\s*[0-9,]+(?:\.[0-9]{1,2})?)?\s*$/i, '')
-      .replace(/\s*(?:₹|Rs\.?|INR|â‚¹)\s*[0-9,]+(?:\.[0-9]{1,2})?\s*$/i, '')
+      .replace(/\s*\b(?:DEBIT|CREDIT)\b(?:\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥|[?rRtF])?\s*[0-9,]+(?:\.[0-9]{1,2})?)?\s*$/i, '')
+      .replace(/\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥)\s*[0-9,]+(?:\.[0-9]{1,2})?\s*$/i, '')
       .replace(/\s*(?:UPI\s*(?:ID|Transaction\s*ID)|UTR(?:\s*No\.?)?|Transaction\s*ID|Debited from|Credited to|Ref\s*No\.?).*$/i, '')
       .replace(/\s{2,}/g, ' ')
       .replace(/^[:\-–—.,|]+|[:\-–—.,|]+$/g, '')
       .trim()
-      .slice(0, 72);
+      .slice(0, 76);
   }
 
   function extractId(text, re) {
@@ -417,60 +488,62 @@
     const startTriggerRe = /^(?:paid to|received from|sent to|payment to|transfer to|self transfer|money sent|money received|refund from)/i;
     const footerSummaryRe = /^(?:total\s+(?:debits?|debited|credits?|credited|spent|received|sent|inflow|outflow)|opening balance|closing balance|statement summary|summary|transaction statement period)\b/i;
 
-    const isTxPartyLine = (ln) => startTriggerRe.test(ln) && !BANK_SETTLEMENT_RE.test(ln);
-    const isStandaloneTime = (ln) => /^\d{1,2}:\d{2}\s*(?:am|pm)?$/i.test(ln.trim());
-    const isHeaderSummaryLine = (ln) => /^(?:sent|received)$/i.test(ln.trim());
+    const isTxPartyLine = (ln) => {
+      const bare = stripGreenTag(ln);
+      const segs = bare.split('|').map(x => x.trim()).filter(Boolean);
+      return segs.some(seg => startTriggerRe.test(seg) && !BANK_SETTLEMENT_RE.test(seg));
+    };
+    const isStandaloneTime = (ln) => /^\d{1,2}:\d{2}\s*(?:am|pm)?$/i.test(stripGreenTag(ln).trim());
+    const isHeaderSummaryLine = (ln) => /^(?:sent|received)$/i.test(stripGreenTag(ln).trim());
 
     for (let i = 0; i < rawLines.length; i++) {
       const line = rawLines[i];
-      if (footerSummaryRe.test(line)) {
+      const cleanLine = stripGreenTag(line);
+
+      if (footerSummaryRe.test(cleanLine)) {
         if (current.length) { blocks.push(current); current = []; }
-        // Skip GPay summary period date line immediately following "Transaction statement period"
-        if (/^transaction statement period$/i.test(line)) {
-          while (i + 1 < rawLines.length && !isTxPartyLine(rawLines[i + 1]) && !(parseDateFromText(rawLines[i + 1]) && !/\s[-–—]\s/.test(rawLines[i + 1]))) {
+        if (/^transaction statement period$/i.test(cleanLine)) {
+          let skipped = 0;
+          while (i + 1 < rawLines.length && skipped < 8) {
+            const nxt = stripGreenTag(rawLines[i + 1]);
+            const nxtIsRealTxStart = isTxPartyLine(nxt) || (
+              !!parseDateFromText(nxt) &&
+              !/\s[-–—]\s/.test(nxt) &&
+              (nxt.match(/\b20\d{2}\b/g) || []).length <= 1
+            );
+            if (nxtIsRealTxStart) break;
             i++;
-            if (isHeaderSummaryLine(rawLines[i]) || parseAmountFromLine(rawLines[i])) continue;
-            if (/^\d{1,2}\s+\w+,?\s+\d{4}\s*[-–—]/.test(rawLines[i])) continue;
-            if (/^[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}\s*[-–—]/.test(rawLines[i])) continue;
-            if (!parseDateFromText(rawLines[i])) continue;
+            skipped++;
           }
         }
         continue;
       }
 
       // Skip GPay header summary pair: "Sent" / "₹5,314.70" or "Received" / "₹11,630"
-      if (isHeaderSummaryLine(line)) {
-        if (i + 1 < rawLines.length && parseAmountFromLine(rawLines[i + 1])) {
+      if (isHeaderSummaryLine(cleanLine)) {
+        if (i + 1 < rawLines.length && parseAmountFromLine(rawLines[i + 1], true)) {
           if (current.length) { blocks.push(current); current = []; }
           i++;
           continue;
         }
       }
-      if (/^(?:sent|received)\s*(?:\|\s*)?(?:₹|Rs\.?|INR)\s*[0-9,]+(?:\.[0-9]{1,2})?$/i.test(line)) {
+      if (/^(?:sent|received)\s*(?:\|\s*)?(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*[0-9,]+(?:\.[0-9]{1,2})?$/i.test(cleanLine)) {
         if (current.length) { blocks.push(current); current = []; }
         continue;
       }
 
-      const hasDate = !!parseDateFromText(line);
-      const isDateRange = hasDate && /\s[-–—]\s/.test(line) && (line.match(/\b20\d{2}\b/g) || []).length >= 2;
+      const hasDate = !!parseDateFromText(cleanLine);
+      const isDateRange = hasDate && /\s[-–—]\s/.test(cleanLine) && (cleanLine.match(/\b20\d{2}\b/g) || []).length >= 2;
       if (isDateRange) {
         if (current.length) { blocks.push(current); current = []; }
         continue;
       }
-      const hasAmt = !!parseAmountFromLine(line);
       const startsParty = isTxPartyLine(line);
 
-      // Single-line tabular transaction (compact row containing both date + amount)
-      if (hasDate && hasAmt && (line.includes('|') || line.length >= 24) && !BANK_SETTLEMENT_RE.test(line)) {
-        if (current.length) { blocks.push(current); current = []; }
-        blocks.push([line]);
-        continue;
-      }
-
       // Start new card block when a new date header arrives and current block already has an amount or party
-      const currentHasAmt = current.some(l => !!parseAmountFromLine(l));
+      const currentHasAmt = current.some(l => !!parseAmountFromLine(l, true));
       const currentHasParty = current.some(l => isTxPartyLine(l));
-      if (hasDate && !isStandaloneTime(line) && current.length >= 2 && (currentHasAmt || currentHasParty)) {
+      if (hasDate && !isStandaloneTime(cleanLine) && current.length >= 1 && (currentHasAmt || currentHasParty)) {
         blocks.push(current);
         current = [line];
         continue;
@@ -490,19 +563,25 @@
     // 4. Parse each verbatim block strictly without guessing
     let carriedDate = null;
     for (const blk of blocks) {
-      const blockText = blk.join(' \n ');
+      const cleanBlk = blk.map(stripGreenTag);
+      const blockText = cleanBlk.join(' \n ');
+      const blockHasGreen = blk.some(hasGreenTag);
+
       // Skip pure header/summary blocks that mention "Total Debited" / "Statement for"
       if (/\b(total\s+(?:debits?|debited|credits?|credited|spent|received|sent)|opening balance|closing balance|statement for|transaction statement for|transaction statement period)\b/i.test(blockText) &&
           !blk.some(l => isTxPartyLine(l))) {
         continue;
       }
 
-      // Find explicit amount(s) inside this block
+      // Find amount inside this block (prefer explicit ₹ match > decimal > OCR-recovered bare column amount)
       let amtInfo = null;
       for (const ln of blk) {
-        const cand = parseAmountFromLine(ln);
+        const allowBare = blk.length >= 2 || blockHasGreen || ln.includes('|');
+        const cand = parseAmountFromLine(ln, allowBare);
         if (cand && (cand.amount > 0 || cand.ocrAmbiguous)) {
-          if (!amtInfo || (cand.explicit && !amtInfo.explicit)) amtInfo = cand;
+          if (!amtInfo) amtInfo = cand;
+          else if (cand.explicit && !amtInfo.explicit) amtInfo = cand;
+          else if (cand.isGreen && !amtInfo.isGreen) amtInfo = cand;
         }
       }
       if (!amtInfo) continue;
@@ -514,7 +593,7 @@
       // Find date and time inside block
       let dateInfo = null;
       let txTime = '';
-      for (const ln of blk) {
+      for (const ln of cleanBlk) {
         if (!dateInfo) {
           const d = parseDateFromText(ln);
           if (d) dateInfo = d;
@@ -532,56 +611,87 @@
         carriedDate = dateInfo;
       }
 
-      // Identify the PRIMARY transaction party line (ignoring "Paid to <Bank> 3266" / "Paid by XXXXXX3266")
-      const partyIdx = blk.findIndex(l => isTxPartyLine(l));
-      const partyLine = partyIdx >= 0 ? blk[partyIdx] : '';
+      // Identify the PRIMARY transaction party line (works even if pipe-joined with date & amount!)
+      let partyLineIdx = -1;
+      let partySeg = '';
+      for (let bi = 0; bi < cleanBlk.length; bi++) {
+        const segs = cleanBlk[bi].split('|').map(x => x.trim()).filter(Boolean);
+        const hit = segs.find(seg => startTriggerRe.test(seg) && !BANK_SETTLEMENT_RE.test(seg));
+        if (hit) { partyLineIdx = bi; partySeg = hit; break; }
+      }
 
-      // Direction: strict precedence:
-      //  1) explicit DR/CR sign on amount
-      //  2) standalone DEBIT/CREDIT word (PhonePe)
-      //  3) PRIMARY party line verb ("Received from" vs "Paid to", ignoring bank settlement lines!)
-      //  4) fallback hints on non-bank lines
-      const nonBankText = blk.filter(l => !BANK_SETTLEMENT_RE.test(l)).join(' \n ');
+      // Check GPay bank-settlement direction lines independently (100% deterministic!)
+      const hasBankCreditLine = cleanBlk.some(l => {
+        const segs = l.split('|').map(x => x.trim()).filter(Boolean);
+        return segs.some(seg => GPAY_CREDIT_BANK_RE.test(seg));
+      });
+      const hasBankDebitLine = cleanBlk.some(l => {
+        const segs = l.split('|').map(x => x.trim()).filter(Boolean);
+        return segs.some(seg => GPAY_DEBIT_BANK_RE.test(seg));
+      });
+
+      // Multi-signal Credit vs Debit voting (ZERO hallucination — auditable reason!)
+      const nonBankText = cleanBlk.filter(l => !BANK_SETTLEMENT_RE.test(l.trim())).join(' \n ');
       let isCredit = false;
       let directionClear = false;
-      if (amtInfo.sign === 'CR') { isCredit = true; directionClear = true; }
-      else if (amtInfo.sign === 'DR') { isCredit = false; directionClear = true; }
-      else if (/\bCREDIT\b/i.test(nonBankText) && !/\bDEBIT\b/i.test(nonBankText)) { isCredit = true; directionClear = true; }
-      else if (/\bDEBIT\b/i.test(nonBankText) && !/\bCREDIT\b/i.test(nonBankText)) { isCredit = false; directionClear = true; }
-      else if (/^(?:received from|money received|refund from)/i.test(partyLine)) { isCredit = true; directionClear = true; }
-      else if (/^(?:paid to|sent to|payment to|transfer to|money sent)/i.test(partyLine)) { isCredit = false; directionClear = true; }
-      else if (CREDIT_HINTS.test(nonBankText) && !/\bpaid to\b/i.test(nonBankText)) { isCredit = true; directionClear = true; }
-      else if (DEBIT_HINTS.test(nonBankText)) { isCredit = false; directionClear = true; }
+      let directionReason = '';
 
-      // Extract exact party / merchant name (including PhonePe multi-line wrapped names!)
+      if (amtInfo.sign === 'CR') {
+        isCredit = true; directionClear = true; directionReason = 'Explicit + / CR sign';
+      } else if (amtInfo.sign === 'DR') {
+        isCredit = false; directionClear = true; directionReason = 'Explicit − / DR sign';
+      } else if (/\bCREDIT\b/i.test(nonBankText) && !/\bDEBIT\b/i.test(nonBankText)) {
+        isCredit = true; directionClear = true; directionReason = 'CREDIT label';
+      } else if (/\bDEBIT\b/i.test(nonBankText) && !/\bCREDIT\b/i.test(nonBankText)) {
+        isCredit = false; directionClear = true; directionReason = 'DEBIT label';
+      } else if (amtInfo.isGreen || blockHasGreen) {
+        isCredit = true; directionClear = true;
+        directionReason = /^(?:received from|money received|refund from)/i.test(partySeg)
+          ? 'Green ink + Received from'
+          : (hasBankCreditLine ? 'Green ink + Credited to bank' : 'Green credit ink');
+      } else if (/^(?:received from|money received|refund from)/i.test(partySeg)) {
+        isCredit = true; directionClear = true;
+        directionReason = hasBankCreditLine ? 'Received from + Bank credit' : 'Received from';
+      } else if (/^(?:paid to|sent to|payment to|transfer to|money sent)/i.test(partySeg)) {
+        isCredit = false; directionClear = true;
+        directionReason = hasBankDebitLine ? 'Paid to + Paid by bank' : 'Paid to';
+      } else if (hasBankCreditLine && !hasBankDebitLine) {
+        isCredit = true; directionClear = true; directionReason = 'Credited to bank line';
+      } else if (hasBankDebitLine && !hasBankCreditLine) {
+        isCredit = false; directionClear = true; directionReason = 'Paid by bank line';
+      } else if (CREDIT_HINTS.test(nonBankText) && !/\bpaid to\b/i.test(nonBankText)) {
+        isCredit = true; directionClear = true; directionReason = 'Credit wording';
+      } else if (DEBIT_HINTS.test(nonBankText)) {
+        isCredit = false; directionClear = true; directionReason = 'Debit wording';
+      }
+
+      // Extract exact party / merchant name (including PhonePe & GPay multi-line wrapped names!)
       let party = '';
-      if (partyIdx >= 0) {
-        party = cleanParty(partyLine);
+      if (partyLineIdx >= 0) {
+        party = cleanParty(partySeg);
         if (!party) {
-          // PhonePe wrapped merchant name on the line(s) right after "Paid to DEBIT ₹517"
           const extraParts = [];
-          for (let k = partyIdx + 1; k < blk.length; k++) {
-            const nxt = blk[k].trim();
+          for (let k = partyLineIdx + 1; k < cleanBlk.length; k++) {
+            const nxt = cleanBlk[k].trim();
             if (!nxt) continue;
             if (META_LINE_RE.test(nxt) || BANK_SETTLEMENT_RE.test(nxt)) break;
             if (parseDateFromText(nxt) || isStandaloneTime(nxt)) continue;
-            if (/^[+\-−]?\s*(?:₹|Rs\.?|INR|â‚¹)?\s*[\d,]+(?:\.\d{1,2})?$/i.test(nxt)) continue;
+            if (/^[+\-−]?\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥|[?rRtF])?\s*[\d,]+(?:\.\d{1,2})?$/i.test(nxt)) continue;
             if (/^(DEBIT|CREDIT|SUCCESS|COMPLETED|FAILED|PENDING)$/i.test(nxt)) continue;
             const cleaned = cleanParty(nxt);
             if (cleaned) extraParts.push(cleaned);
           }
-          party = extraParts.join(' ').trim().slice(0, 72);
+          party = extraParts.join(' ').trim().slice(0, 76);
         }
       }
       if (!party) {
-        // Fallback: pick first non-date, non-meta, non-bank, non-amount segment
-        for (const ln of blk) {
-          if (BANK_SETTLEMENT_RE.test(ln) || META_LINE_RE.test(ln) || isStandaloneTime(ln)) continue;
+        for (const ln of cleanBlk) {
+          if (BANK_SETTLEMENT_RE.test(ln.trim()) || META_LINE_RE.test(ln.trim()) || isStandaloneTime(ln)) continue;
           const segs = ln.split('|').map(x => x.trim()).filter(Boolean);
           for (const seg of segs) {
             if (parseDateFromText(seg)) continue;
             if (/^(DEBIT|CREDIT|SUCCESS|COMPLETED|FAILED|PENDING|UTR|Transaction ID|UPI|Debited from|Credited to|Paid by)/i.test(seg)) continue;
-            if (/^[+\-−]?\s*(?:₹|Rs\.?|INR|â‚¹)?\s*[\d,]+(?:\.\d{1,2})?$/i.test(seg)) continue;
+            if (/^[+\-−]?\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥|[?rRtF])?\s*[\d,]+(?:\.\d{1,2})?$/i.test(seg)) continue;
             const c = cleanParty(seg);
             if (c.length >= 2 && /[A-Za-z]/.test(c)) { party = c; break; }
           }
@@ -602,7 +712,7 @@
       if (!dateInfo) reasons.push('Date missing — please enter');
       else if (dateInfo.inferredYear) reasons.push('Year assumed from current year');
       else if (inheritedDate) reasons.push('Date inherited from row above');
-      if (!amtInfo.explicit) reasons.push('Currency symbol missing — verify amount');
+      if (!amtInfo.explicit && !amtInfo.isGreen && !amtInfo.ocrRupeeRecovered) reasons.push('Currency symbol missing — verify amount');
       if (!directionClear) reasons.push('Debit/Credit ambiguous — verify type');
 
       const category = classifyCategory(party, nonBankText, isCredit);
@@ -612,6 +722,7 @@
         time: txTime,
         amount: amtInfo.amount,
         type: isCredit ? 'income' : 'expense',
+        directionReason: directionReason || (isCredit ? 'Credit' : 'Debit'),
         party,
         category,
         intent: isCredit ? 'Income' : inferIntent(party, category, nonBankText),
@@ -624,7 +735,7 @@
         include: !(isFailed || isPending || isSelf),
         confidence: reasons.length === 0 ? 'high' : (reasons.length === 1 && !reasons[0].includes('missing') && !reasons[0].includes('ambiguous') ? 'medium' : 'needs-review'),
         reviewReasons: reasons,
-        evidence: blk.join(' | ').slice(0, 280),
+        evidence: cleanBlk.join(' | ').slice(0, 280),
       });
     }
 
@@ -784,6 +895,7 @@
 
     const catMap = new Map();
     const merchantMap = new Map();
+    const senderMap = new Map();
     const dayMap = new Map();
     const dates = [];
 
@@ -798,6 +910,11 @@
       if (r.type === 'income') {
         totalIncome += r.amount;
         creditCount++;
+        const sk = r.party || 'Unknown sender';
+        const prevS = senderMap.get(sk) || { name: sk, total: 0, count: 0, category: r.category };
+        prevS.total += r.amount;
+        prevS.count += 1;
+        senderMap.set(sk, prevS);
       } else {
         totalExpense += r.amount;
         debitCount++;
@@ -824,6 +941,7 @@
       share: totalExpense > 0 ? (total / totalExpense) * 100 : 0,
     })).sort((a, b) => b.total - a.total);
     const topMerchants = [...merchantMap.values()].sort((a, b) => b.total - a.total).slice(0, 8);
+    const topSenders = [...senderMap.values()].sort((a, b) => b.total - a.total).slice(0, 6);
 
     let peakDay = null;
     for (const [date, total] of dayMap.entries()) {
@@ -864,6 +982,7 @@
       peakDay,
       categories,
       topMerchants,
+      topSenders,
       statedDebits: meta.statedDebits ?? null,
       statedCredits: meta.statedCredits ?? null,
       debitDiff,
@@ -954,53 +1073,66 @@
     const lines = [];
     for (const st of decodedStreams) {
       if (!st.includes('BT') || !st.includes('ET')) continue;
+      const chunks = [];
+      let hasCoords = false;
       for (const bt of st.matchAll(/BT([\s\S]*?)ET/g)) {
-        let line = '';
-        let prevY = null;
-        let prevX = null;
-        const opRe = /(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>|\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>|-?\d+(?:\.\d+)?|\s)*\])\s*(Tj|TJ|'|" )|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(Td|TD)|-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+Tm|T\*/g;
+        let curX = 0, curY = 0, leading = 12;
+        const opRe = /(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>|\[(?:\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>|-?\d+(?:\.\d+)?|\s)*\])\s*(Tj|TJ|'|" )|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(Td|TD)|-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+Tm|T\*|(-?\d+(?:\.\d+)?)\s+TL/g;
         for (const op of bt[1].matchAll(opRe)) {
           const oper = op[2];
-          if (oper) {
+          if (op[8] !== undefined) {
+            leading = parseFloat(op[8]) || 12;
+          } else if (op[6] !== undefined && op[7] !== undefined) {
+            curX = parseFloat(op[6]); curY = parseFloat(op[7]); hasCoords = true;
+          } else if (op[5]) {
+            const dx = parseFloat(op[3]), dy = parseFloat(op[4]);
+            if (op[5] === 'TD') leading = -dy;
+            curX += dx; curY += dy; hasCoords = true;
+          } else if (oper) {
+            if (oper.trim() === "'" || oper.trim() === '"') curY -= leading;
             const tok = op[1].trim();
-            if (tok.startsWith('(')) line += tok.slice(1, -1).replace(/\\([()\\])/g, '$1');
-            else if (tok.startsWith('<')) line += decodeHex(tok.slice(1, -1));
+            let txt = '';
+            if (tok.startsWith('(')) txt = tok.slice(1, -1).replace(/\\([()\\])/g, '$1');
+            else if (tok.startsWith('<')) txt = decodeHex(tok.slice(1, -1));
             else if (tok.startsWith('[')) {
               for (const im of tok.slice(1, -1).matchAll(/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>|-?\d+(?:\.\d+)?/g)) {
                 const v = im[0];
-                if (v.startsWith('(')) line += v.slice(1, -1).replace(/\\([()\\])/g, '$1');
-                else if (v.startsWith('<')) line += decodeHex(v.slice(1, -1));
-                else if (parseFloat(v) < -180 && line && !line.endsWith(' ')) line += ' ';
+                if (v.startsWith('(')) txt += v.slice(1, -1).replace(/\\([()\\])/g, '$1');
+                else if (v.startsWith('<')) txt += decodeHex(v.slice(1, -1));
+                else if (parseFloat(v) < -180 && txt && !txt.endsWith(' ')) txt += ' ';
               }
             }
-            if (oper.trim() === "'" || oper.trim() === '"') {
-              if (line.trim()) lines.push(line.trim());
-              line = '';
-            }
-          } else if (op[5]) {
-            const dx = parseFloat(op[3]), dy = parseFloat(op[4]);
-            if (Math.abs(dy) > 2.5) {
-              if (line.trim()) lines.push(line.trim());
-              line = '';
-            } else if (dx > 8 && line && !line.endsWith(' ')) line += '  |  ';
-            if (prevX != null) prevX += dx;
-            if (prevY != null) prevY += dy;
-          } else if (op[6] !== undefined && op[7] !== undefined) {
-            const x = parseFloat(op[6]), y = parseFloat(op[7]);
-            if (prevY != null && Math.abs(y - prevY) > 2.5) {
-              if (line.trim()) lines.push(line.trim());
-              line = '';
-            } else if (prevX != null && x - prevX > 18 && line && !line.endsWith(' ')) {
-              line += '  |  ';
-            }
-            prevX = x;
-            prevY = y;
+            txt = txt.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+            if (txt) chunks.push({ x: curX, y: curY, text: txt });
           } else {
-            if (line.trim()) lines.push(line.trim());
-            line = '';
+            curY -= leading;
           }
         }
-        if (line.trim()) lines.push(line.trim());
+      }
+      if (!chunks.length) continue;
+      if (hasCoords) {
+        chunks.sort((a, b) => (Math.abs(b.y - a.y) > 3.8 ? b.y - a.y : a.x - b.x));
+        const rows = [];
+        for (const ch of chunks) {
+          const last = rows[rows.length - 1];
+          if (last && Math.abs(ch.y - last[0].y) <= 3.8) last.push(ch);
+          else rows.push([ch]);
+        }
+        for (const r of rows) {
+          r.sort((a, b) => a.x - b.x);
+          let out = '';
+          for (let i = 0; i < r.length; i++) {
+            if (i > 0) {
+              const dx = r[i].x - r[i - 1].x;
+              const est = r[i - 1].text.length * 4.2;
+              out += (dx - est > 16) ? '  |  ' : ' ';
+            }
+            out += r[i].text;
+          }
+          if (out.trim()) lines.push(out.trim());
+        }
+      } else {
+        for (const ch of chunks) lines.push(ch.text);
       }
     }
     return lines;

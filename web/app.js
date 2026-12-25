@@ -3931,7 +3931,7 @@ function renderStatementReport() {
     }
   }
 
-  // Top Merchants
+  // Top Merchants (Debits) + Top Senders (Credits)
   if (s.merchantsBody) {
     s.merchantsBody.innerHTML = '';
     for (const m of sumData.topMerchants) {
@@ -3940,12 +3940,30 @@ function renderStatementReport() {
       const nm = document.createElement('span'); nm.className = 'cb-name'; nm.textContent = m.name;
       const amt = document.createElement('span'); amt.className = 'cb-meta'; amt.textContent = `${stmtFmt(m.total)} · ${m.count}×`;
       top.appendChild(nm); top.appendChild(amt);
-      const sub = document.createElement('div'); sub.className = 'split-sub'; sub.textContent = m.category;
+      const sub = document.createElement('div'); sub.className = 'split-sub'; sub.textContent = `Expense · ${m.category}`;
       row.appendChild(top); row.appendChild(sub);
       s.merchantsBody.appendChild(row);
     }
-    if (!sumData.topMerchants.length) {
-      const p = document.createElement('p'); p.className = 'split-sub'; p.textContent = 'No merchant debits detected.';
+    if (sumData.topSenders && sumData.topSenders.length) {
+      const hdr = document.createElement('div'); hdr.className = 'split-sub';
+      hdr.style.marginTop = '10px'; hdr.style.fontWeight = '700';
+      hdr.textContent = 'Top credit sources (Received)';
+      s.merchantsBody.appendChild(hdr);
+      for (const sr of sumData.topSenders.slice(0, 4)) {
+        const row = document.createElement('div'); row.className = 'cb-item';
+        const top = document.createElement('div'); top.className = 'cb-top';
+        const nm = document.createElement('span'); nm.className = 'cb-name'; nm.textContent = sr.name;
+        const amt = document.createElement('span'); amt.className = 'cb-meta';
+        amt.style.color = 'var(--positive)';
+        amt.textContent = `+${stmtFmt(sr.total)} · ${sr.count}×`;
+        top.appendChild(nm); top.appendChild(amt);
+        const sub = document.createElement('div'); sub.className = 'split-sub'; sub.textContent = `Credit · ${sr.category}`;
+        row.appendChild(top); row.appendChild(sub);
+        s.merchantsBody.appendChild(row);
+      }
+    }
+    if (!sumData.topMerchants.length && !(sumData.topSenders && sumData.topSenders.length)) {
+      const p = document.createElement('p'); p.className = 'split-sub'; p.textContent = 'No transactions detected.';
       s.merchantsBody.appendChild(p);
     }
   }
@@ -4040,7 +4058,7 @@ function renderStatementReport() {
       inpParty.addEventListener('change', () => { row.party = inpParty.value.trim() || row.party; renderStatementReport(); });
       tdParty.appendChild(inpParty);
       const ev = document.createElement('div'); ev.className = 'stmt-evidence';
-      ev.textContent = `${row.sourceFile}: ${row.evidence}${row.utr ? ' [UTR: ' + row.utr + ']' : ''}`;
+      ev.textContent = `${row.directionReason ? '[' + row.directionReason + '] ' : ''}${row.sourceFile}: ${row.evidence}${row.utr ? ' [UTR: ' + row.utr + ']' : ''}`;
       tdParty.appendChild(ev);
       if (row.reviewReasons && row.reviewReasons.length) {
         const rr = document.createElement('div'); rr.className = 'stmt-reason';

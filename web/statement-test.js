@@ -322,4 +322,106 @@ test('Reconciles combined PhonePe + GPay uploads per-file with zero false mismat
   assert.strictEqual(res.fileReconciliations[0].reconciled, true);
 });
 
+// 14. Real GPay OCR where ML Kit DROPS ₹ on integer amounts (fixes the "only ₹300" bug!)
+test('Recovers all GPay integer amounts when ML Kit OCR drops ₹ symbol', () => {
+  const lines = [
+    'Transaction statement',
+    'Transaction statement period',
+    '01 November 2026 - 30 November 2026',
+    'Sent',
+    '3,559.70',
+    'Received',
+    '580 [GREEN_AMT]',
+    'Date & time  |  Transaction details  |  Amount',
+    '02 Nov, 2026  |  Received from ARJUN V KAMBAR  |  300 [GREEN_AMT]',
+    '08:35 AM  |  UPI Transaction ID: 576469396844',
+    'Paid to Punjab National Bank 3266',
+    '02 Nov, 2026  |  Received from ARJUN V KAMBAR  |  r200 [GREEN_AMT]',
+    '07:54 PM  |  UPI Transaction ID: 504019254132',
+    'Paid to Punjab National Bank 3266',
+    '02 Nov, 2026  |  Received from Ujwal R  |  ?80 [GREEN_AMT]',
+    '08:29 PM  |  UPI Transaction ID: 667295527019',
+    'Paid to Punjab National Bank 3266',
+    '04 Nov, 2026  |  Paid to BMTC  |  6',
+    '10:56 AM  |  UPI Transaction ID: 667430727053',
+    'Paid by Punjab National Bank 3266',
+    '04 Nov, 2026  |  Paid to Cake Mane  |  t30',
+    '08:04 PM  |  UPI Transaction ID: 630868008737',
+    'Paid by Punjab National Bank 3266',
+    '26 Nov, 2026  |  Paid to MA ANITHA  |  3,500',
+    '08:53 AM  |  UPI Transaction ID: 633046413652',
+    'Paid by Punjab National Bank 3266',
+    '27 Nov, 2026  |  Paid to UBER INDIA SYSTEMS PRIVATE LIMITED  |  23.70',
+    '03:35 AM  |  UPI Transaction ID: 669762308114',
+    'Paid by Punjab National Bank 3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'gpay_ocr.pdf', kind: 'pdf', method: 'pdf-ocr', lines }], []);
+  assert.strictEqual(res.sourceApp, 'Google Pay');
+  assert.strictEqual(res.transactions.length, 7);
+  assert.strictEqual(res.summary.creditCount, 3);
+  assert.strictEqual(res.summary.totalIncome, 580);
+  assert.strictEqual(res.summary.debitCount, 4);
+  assert.strictEqual(res.summary.totalExpense, 3559.7);
+  assert.strictEqual(res.summary.reconciled, true);
+  assert.strictEqual(res.summary.debitDiff, 0);
+  assert.strictEqual(res.summary.creditDiff, 0);
+  assert.ok(!res.transactions.some(t => /GREEN_AMT/.test(t.party) || /GREEN_AMT/.test(t.evidence)), 'GREEN_AMT tag leaked!');
+});
+
+// 15. GPay Credit classification even when OCR mangles "Received from" (green ink + bank credit line)
+test('Detects Credit via green ink and Paid to Bank settlement even when verb is mangled', () => {
+  const lines = [
+    '15 Nov, 2026  |  ARJUN VITHAL KAMBAR  |  1,500 [GREEN_AMT]',
+    '08:10 AM  |  UPI Transaction ID: 245721634035',
+    'Paid to Punjab National Bank 3266',
+    '16 Nov, 2026  |  BMTC  |  18',
+    '07:21 PM  |  UPI Transaction ID: 632080132493',
+    'Paid by Punjab National Bank 3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'gpay_mangled.pdf', kind: 'pdf', method: 'pdf-ocr', lines }], []);
+  assert.strictEqual(res.transactions.length, 2);
+  const cr = res.transactions.find(r => r.utr === '245721634035');
+  const dr = res.transactions.find(r => r.utr === '632080132493');
+  assert.strictEqual(cr.type, 'income');
+  assert.strictEqual(cr.amount, 1500);
+  assert.strictEqual(dr.type, 'expense');
+  assert.strictEqual(dr.amount, 18);
+  assert.strictEqual(dr.category, 'Transport');
+});
+
+// 16. Smart category separation: BMTC/Metro/KKRTC -> Transport vs SPMU/University -> Education vs SIP -> Savings
+test('Distinguishes BMTC/Metro/KKRTC as Transport, SPMU University as Education, SIP as Savings', () => {
+  const lines = [
+    'Dec 14, 2026  |  Paid to KALYANA KARNATAKA ROAD TRANSPORT CORPORATION  |  DEBIT  |  ₹517  |  UTR No. 221353883745',
+    'Dec 11, 2026  |  Paid to STATE PROJECT MONITORING UNIT UNIFIED AND UNIVERSITY COLLEGE  |  DEBIT  |  ₹3,087.36  |  UTR No. 384224458751',
+    'Dec 09, 2026  |  Paid to BMRCL MADAVARA  |  DEBIT  |  ₹70  |  UTR No. 645035590067',
+    'Dec 08, 2026  |  Paid to BMTC  |  DEBIT  |  ₹35  |  UTR No. 976138942694',
+    'Dec 05, 2026  |  Paid to Zerodha Mutual Fund SIP  |  DEBIT  |  ₹2,000  |  UTR No. 976138949999',
+  ];
+  const res = P.analyzeBatch([{ name: 'smart_cat.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.transactions.length, 5);
+  assert.strictEqual(res.transactions.find(r => r.utr === '221353883745').category, 'Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '384224458751').category, 'Education');
+  assert.strictEqual(res.transactions.find(r => r.utr === '645035590067').category, 'Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '976138942694').category, 'Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '976138949999').intent, 'Savings');
+  assert.strictEqual(res.summary.savingsTxTotal, 2000);
+});
+
+// 17. Top Senders (Credits) + Top Merchants (Debits) both populated cleanly
+test('Populates both topSenders (Credits) and topMerchants (Debits)', () => {
+  const lines = [
+    '02 Nov, 2026  |  Received from ARJUN V KAMBAR  |  ₹300 [GREEN_AMT]  |  UPI Transaction ID: 576469396844',
+    '04 Nov, 2026  |  Received from ARJUN V KAMBAR  |  ₹200 [GREEN_AMT]  |  UPI Transaction ID: 504019254132',
+    '04 Nov, 2026  |  Paid to BMTC  |  ₹18  |  UPI Transaction ID: 667430727053',
+  ];
+  const res = P.analyzeBatch([{ name: 'senders.pdf', kind: 'pdf', method: 'pdf-ocr', lines }], []);
+  assert.strictEqual(res.summary.topSenders.length, 1);
+  assert.strictEqual(res.summary.topSenders[0].name, 'ARJUN V KAMBAR');
+  assert.strictEqual(res.summary.topSenders[0].total, 500);
+  assert.strictEqual(res.summary.topSenders[0].count, 2);
+  assert.strictEqual(res.summary.topMerchants.length, 1);
+  assert.strictEqual(res.summary.topMerchants[0].name, 'BMTC');
+});
+
 console.log(`\nALL ${passed} STATEMENT PARSER TESTS PASSED`);

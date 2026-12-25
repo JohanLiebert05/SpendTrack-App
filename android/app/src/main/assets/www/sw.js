@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendtrack-v1.2.0-updated-r4';
+const CACHE_NAME = 'spendtrack-v1.2.0-updated-r5';
 const ASSETS = [
   './',
   './index.html',

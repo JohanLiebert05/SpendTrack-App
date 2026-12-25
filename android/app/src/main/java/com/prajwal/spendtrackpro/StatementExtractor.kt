@@ -39,7 +39,8 @@ import kotlin.math.min
 object StatementExtractor {
 
     private const val MAX_PDF_PAGES = 150
-    private const val MAX_IMAGE_DIM = 2400
+    private const val MAX_IMAGE_DIM = 2800
+    private const val GREEN_TAG = " [GREEN_AMT]"
 
     fun extractAll(context: Context, uris: List<Uri>): JSONObject {
         val result = JSONObject()
@@ -146,15 +147,14 @@ object StatementExtractor {
                 throw SecurityException("Encrypted PDF")
             }
 
-            // Engine A: Exact vector PDF text extraction
+            // Engine A: Exact vector PDF text extraction (coordinate-sorted per stream)
             val vectorLines = extractPdfVectorText(bytes)
-            val alphaNumCount = vectorLines.joinToString(" ").count { it.isLetterOrDigit() }
-            val hasCurrencyOrDigits = Regex("(₹|Rs\\.?|INR|\\d+\\.\\d{2}|UTR|Transaction)", RegexOption.IGNORE_CASE)
-                .containsMatchIn(vectorLines.joinToString("\n"))
+            val pageCount = countPdfPagesSafe(tempFile)
+            val vectorScore = scoreStatementQuality(vectorLines, pageCount)
 
-            if (vectorLines.size >= 4 && alphaNumCount >= 60 && hasCurrencyOrDigits) {
+            // Accept Engine A immediately only when it clearly has complete dates, amounts, and transaction cues
+            if (vectorScore.isStrong) {
                 val joined = vectorLines.joinToString("\n")
-                val pageCount = countPdfPagesSafe(tempFile)
                 obj.put("kind", "pdf")
                 obj.put("method", "pdf-text")
                 obj.put("pages", max(1, pageCount))
@@ -164,7 +164,7 @@ object StatementExtractor {
                 return obj
             }
 
-            // Engine B: Fallback to Android PdfRenderer + bundled ML Kit OCR
+            // Engine B: High-res Android PdfRenderer + bundled ML Kit OCR with RGB green/dark ink detection
             val allLines = mutableListOf<String>()
             var renderedPages = 0
             ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
@@ -174,7 +174,8 @@ object StatementExtractor {
                     for (i in 0 until totalPages) {
                         val page = renderer.openPage(i)
                         try {
-                            val scale = min(2.4f, MAX_IMAGE_DIM.toFloat() / max(page.width, page.height).toFloat())
+                            val maxSide = max(page.width, page.height).toFloat().coerceAtLeast(1f)
+                            val scale = min(2.8f, MAX_IMAGE_DIM.toFloat() / maxSide)
                             val w = max(1, (page.width * scale).toInt())
                             val h = max(1, (page.height * scale).toInt())
                             val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -199,12 +200,19 @@ object StatementExtractor {
                 }
             }
 
-            val joined = allLines.joinToString("\n")
+            // Compare Engine A vs Engine B deterministically — never return an inferior partial extraction!
+            val ocrScore = scoreStatementQuality(allLines, renderedPages)
+            val useVector = vectorScore.total > ocrScore.total && vectorScore.txCueCount >= 1 && vectorScore.amountCount >= 1
+            val chosenLines = if (useVector) vectorLines else allLines
+            val chosenMethod = if (useVector) "pdf-text" else "pdf-ocr"
+            val chosenPages = max(1, if (useVector) pageCount else renderedPages)
+
+            val joined = chosenLines.joinToString("\n")
             obj.put("kind", "pdf")
-            obj.put("method", "pdf-ocr")
-            obj.put("pages", max(1, renderedPages))
+            obj.put("method", chosenMethod)
+            obj.put("pages", chosenPages)
             obj.put("charCount", joined.length)
-            obj.put("lines", JSONArray(allLines))
+            obj.put("lines", JSONArray(chosenLines))
             obj.put("rawText", joined)
             return obj
         } finally {
@@ -222,9 +230,51 @@ object StatementExtractor {
         }
     }
 
+    private data class QualityScore(
+        val dateCount: Int,
+        val amountCount: Int,
+        val txCueCount: Int,
+        val rupeeSymbolCount: Int,
+        val isStrong: Boolean,
+        val total: Int
+    )
+
     /**
-     * Runs on-device ML Kit OCR and groups recognized lines into visually aligned horizontal rows,
-     * preserving left-to-right column separation so merchant names and amounts never scramble.
+     * Evaluates whether extracted PDF text looks complete and unscrambled enough to skip OCR fallback.
+     * Prevents partial vector extractions (e.g., missing ₹ symbols, dropped columns, or custom font CMaps)
+     * from silently skipping high-res ML Kit OCR.
+     */
+    private fun scoreStatementQuality(lines: List<String>, pageCount: Int): QualityScore {
+        if (lines.isEmpty()) return QualityScore(0, 0, 0, 0, false, 0)
+        val joined = lines.joinToString("\n")
+        val dateRe = Regex("\\b(?:\\d{1,2}\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\.?\\s+\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2})", RegexOption.IGNORE_CASE)
+        val amountRe = Regex("(?:₹|Rs\\.?|INR)\\s*\\d[\\d,]*(?:\\.\\d{1,2})?", RegexOption.IGNORE_CASE)
+        val bareRightColNumRe = Regex("\\|\\s*[+\\-]?\\s*(?:[₹?rRtF€£¥]\\s*)?\\d{1,3}(?:,\\d{2,3})*(?:\\.\\d{1,2})?\\s*$", RegexOption.MULTILINE)
+        val txCueRe = Regex("\\b(?:paid to|received from|sent to|utr\\s*no|upi\\s*transaction\\s*id|debit|credit)\\b", RegexOption.IGNORE_CASE)
+
+        val dateCount = dateRe.findAll(joined).count()
+        val rupeeCount = amountRe.findAll(joined).count()
+        val bareAmtCount = bareRightColNumRe.findAll(joined).count()
+        val amountCount = max(rupeeCount, bareAmtCount)
+        val txCueCount = txCueRe.findAll(joined).count()
+
+        val pages = max(1, pageCount)
+        val expectedMin = if (pages >= 2) max(2, pages) else 1
+        // Strong vector text must have readable currency symbols (not stripped fonts), enough dates & tx cues per page
+        val isStrong = lines.size >= 6 &&
+            txCueCount >= expectedMin &&
+            dateCount >= expectedMin &&
+            rupeeCount >= expectedMin &&
+            (rupeeCount * 10 >= dateCount * 4) // at least 40% as many explicit ₹ amounts as dates
+
+        val total = rupeeCount * 6 + bareAmtCount * 3 + txCueCount * 2 + dateCount * 2
+        return QualityScore(dateCount, amountCount, txCueCount, rupeeCount, isStrong, total)
+    }
+
+    /**
+     * Runs on-device ML Kit OCR, groups lines into visually aligned horizontal rows with left-to-right
+     * column separation, AND samples RGB pixel ink colors on rightmost-column amount boxes so Google Pay
+     * green credit amounts carry an exact, deterministic `[GREEN_AMT]` visual proof marker.
      */
     private fun runOcrSortedLines(
         bitmap: Bitmap,
@@ -233,7 +283,15 @@ object StatementExtractor {
         val image = InputImage.fromBitmap(bitmap, 0)
         val visionText: Text = Tasks.await(recognizer.process(image))
 
-        data class BoxLine(val text: String, val left: Int, val right: Int, val top: Int, val centerY: Float, val height: Float)
+        data class BoxLine(
+            val text: String,
+            val left: Int,
+            val right: Int,
+            val top: Int,
+            val bottom: Int,
+            val centerY: Float,
+            val height: Float
+        )
 
         val collected = mutableListOf<BoxLine>()
         for (block in visionText.textBlocks) {
@@ -242,14 +300,14 @@ object StatementExtractor {
                 val box = line.boundingBox ?: continue
                 if (txt.isEmpty()) continue
                 val h = max(1f, (box.bottom - box.top).toFloat())
-                collected.add(BoxLine(txt, box.left, box.right, box.top, (box.top + box.bottom) / 2f, h))
+                collected.add(BoxLine(txt, box.left, box.right, box.top, box.bottom, (box.top + box.bottom) / 2f, h))
             }
         }
         if (collected.isEmpty()) return emptyList()
 
         val heights = collected.map { it.height }.sorted()
         val medianH = heights[heights.size / 2]
-        val yTolerance = max(8f, medianH * 0.58f)
+        val yTolerance = max(8f, medianH * 0.54f)
 
         collected.sortBy { it.centerY }
         val rows = mutableListOf<MutableList<BoxLine>>()
@@ -265,21 +323,80 @@ object StatementExtractor {
             rows.add(mutableListOf(item))
         }
 
+        val amountLookRe = Regex("^[+\\-−]?\\s*(?:₹|Rs\\.?|INR|[€£¥?rRtF])?\\s*\\d[\\d,]*(?:\\.\\d{1,2})?\\s*$", RegexOption.IGNORE_CASE)
+        val rightEdgeThreshold = (bitmap.width * 0.66f).toInt()
+
         val out = mutableListOf<String>()
         for (row in rows) {
             row.sortBy { it.left }
             val sb = StringBuilder()
             for (i in row.indices) {
+                val item = row[i]
                 if (i > 0) {
-                    val gap = row[i].left - row[i - 1].right
-                    sb.append(if (gap > medianH * 1.8f) "  |  " else " ")
+                    val gap = item.left - row[i - 1].right
+                    sb.append(if (gap > medianH * 1.28f) "  |  " else " ")
                 }
-                sb.append(row[i].text)
+                val isRightAmount = item.left >= rightEdgeThreshold && amountLookRe.matches(item.text.trim())
+                val isGreenInk = isRightAmount && isBoxTextGreen(bitmap, item.left, item.top, item.right, item.bottom)
+                sb.append(item.text)
+                if (isGreenInk) sb.append(GREEN_TAG)
             }
             val clean = sb.toString().trim()
             if (clean.isNotEmpty()) out.add(clean)
         }
         return out
+    }
+
+    /**
+     * Deterministically checks whether text ink inside an OCR bounding box is painted green
+     * (used by Google Pay PDFs & screenshots to distinguish Credits / Received from Debits / Paid).
+     * Samples pixels against the box's own border background luminance so it works on light & dark screens.
+     */
+    private fun isBoxTextGreen(bmp: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Boolean {
+        return try {
+            val l = max(0, left - 2)
+            val t = max(0, top - 2)
+            val r = min(bmp.width - 1, right + 2)
+            val b = min(bmp.height - 1, bottom + 2)
+            if (r - l < 4 || b - t < 4) return false
+
+            val cornerColors = listOf(
+                bmp.getPixel(l, t), bmp.getPixel(r, t),
+                bmp.getPixel(l, b), bmp.getPixel(r, b)
+            )
+            val bgLum = cornerColors.map { px ->
+                Color.red(px) * 0.299 + Color.green(px) * 0.587 + Color.blue(px) * 0.114
+            }.average()
+
+            var greenInk = 0
+            var totalInk = 0
+            val stepX = max(1, (r - l) / 28)
+            val stepY = max(1, (b - t) / 14)
+            var y = t
+            while (y <= b) {
+                var x = l
+                while (x <= r) {
+                    val px = bmp.getPixel(x, y)
+                    val rr = Color.red(px)
+                    val gg = Color.green(px)
+                    val bb = Color.blue(px)
+                    val lum = rr * 0.299 + gg * 0.587 + bb * 0.114
+                    // Pixel qualifies as text ink if sufficiently distinct from local background
+                    if (abs(lum - bgLum) >= 34.0) {
+                        totalInk++
+                        // Google Pay light green (#137333/#188038/#1e8e3e) and dark green (#34d399/#81c995)
+                        if (gg >= 68 && (gg - rr) >= 22 && (gg - bb) >= 16) {
+                            greenInk++
+                        }
+                    }
+                    x += stepX
+                }
+                y += stepY
+            }
+            totalInk >= 6 && (greenInk.toFloat() / totalInk.toFloat()) >= 0.30f
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun decodeScaledBitmap(context: Context, uri: Uri): Bitmap? {
@@ -380,57 +497,88 @@ object StatementExtractor {
             }
         }
 
-        // Extract text lines from BT..ET content blocks
+        // Extract text chunks with (x, y) coordinates across ALL BT..ET blocks per stream
+        // so multi-column PDFs (GPay / PhonePe) never scramble dates, descriptions, and amounts.
+        data class PdfChunk(val x: Double, val y: Double, val text: String)
         val lines = mutableListOf<String>()
         val btRe = Regex("BT([\\s\\S]*?)ET")
-        val opRe = Regex("(\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|\\[(?:\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|-?\\d+(?:\\.\\d+)?|\\s)*\\])\\s*(Tj|TJ|'|\\\")|(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(Td|TD)|-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+Tm|T\\*")
+        val opRe = Regex("(\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|\\[(?:\\((?:\\\\.|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]+>|-?\\d+(?:\\.\\d+)?|\\s)*\\])\\s*(Tj|TJ|'|\\\")|(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(Td|TD)|-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+Tm|T\\*|(-?\\d+(?:\\.\\d+)?)\\s+TL")
 
         for (st in streams) {
             if (!st.contains("BT") || !st.contains("ET")) continue
+            val chunks = mutableListOf<PdfChunk>()
+            var hasCoords = false
             for (btMatch in btRe.findAll(st)) {
                 val block = btMatch.groupValues[1]
-                val currentLine = StringBuilder()
-                var prevX: Double? = null
-                var prevY: Double? = null
+                var curX = 0.0
+                var curY = 0.0
+                var leading = 12.0
                 for (op in opRe.findAll(block)) {
                     val operator = op.groupValues[2]
                     val moveOp = op.groupValues[5]
                     val tmX = op.groupValues[6]
                     val tmY = op.groupValues[7]
-                    if (operator.isNotEmpty()) {
-                        val token = op.groupValues[1]
-                        val text = decodePdfToken(token, unicodeMap)
-                        if (text.isNotEmpty()) {
-                            currentLine.append(text)
+                    val tlVal = op.groupValues[8]
+                    when {
+                        tlVal.isNotEmpty() -> {
+                            leading = tlVal.toDoubleOrNull() ?: 12.0
                         }
-                        if (operator == "'" || operator == "\"") {
-                            flushLine(currentLine, lines)
+                        tmX.isNotEmpty() && tmY.isNotEmpty() -> {
+                            curX = tmX.toDoubleOrNull() ?: curX
+                            curY = tmY.toDoubleOrNull() ?: curY
+                            hasCoords = true
                         }
-                    } else if (moveOp.isNotEmpty()) {
-                        val dx = op.groupValues[3].toDoubleOrNull() ?: 0.0
-                        val dy = op.groupValues[4].toDoubleOrNull() ?: 0.0
-                        if (abs(dy) > 2.5) {
-                            flushLine(currentLine, lines)
-                        } else if (dx > 8.0 && currentLine.isNotEmpty() && !currentLine.endsWith(" ")) {
-                            currentLine.append("  |  ")
+                        moveOp.isNotEmpty() -> {
+                            val dx = op.groupValues[3].toDoubleOrNull() ?: 0.0
+                            val dy = op.groupValues[4].toDoubleOrNull() ?: 0.0
+                            if (moveOp == "TD") leading = -dy
+                            curX += dx
+                            curY += dy
+                            hasCoords = true
                         }
-                        if (prevX != null) prevX = prevX + dx
-                        if (prevY != null) prevY = prevY + dy
-                    } else if (tmX.isNotEmpty() && tmY.isNotEmpty()) {
-                        val x = tmX.toDoubleOrNull() ?: 0.0
-                        val y = tmY.toDoubleOrNull() ?: 0.0
-                        if (prevY != null && abs(y - prevY) > 2.5) {
-                            flushLine(currentLine, lines)
-                        } else if (prevX != null && (x - prevX) > 18.0 && currentLine.isNotEmpty() && !currentLine.endsWith(" ")) {
-                            currentLine.append("  |  ")
+                        operator.isNotEmpty() -> {
+                            if (operator == "'" || operator == "\"") curY -= leading
+                            val text = decodePdfToken(op.groupValues[1], unicodeMap)
+                                .replace(Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), "")
+                                .trim()
+                            if (text.isNotEmpty()) {
+                                chunks.add(PdfChunk(curX, curY, text))
+                            }
                         }
-                        prevX = x
-                        prevY = y
-                    } else {
-                        flushLine(currentLine, lines)
+                        else -> {
+                            curY -= leading
+                        }
                     }
                 }
-                flushLine(currentLine, lines)
+            }
+            if (chunks.isEmpty()) continue
+            if (hasCoords) {
+                // PDF Y-axis points UP; sort descending by Y (top of page first), then ascending by X
+                chunks.sortWith(compareByDescending<PdfChunk> { it.y }.thenBy { it.x })
+                val rows = mutableListOf<MutableList<PdfChunk>>()
+                for (ch in chunks) {
+                    val lastRow = rows.lastOrNull()
+                    if (lastRow != null && abs(ch.y - lastRow[0].y) <= 3.8) {
+                        lastRow.add(ch)
+                    } else {
+                        rows.add(mutableListOf(ch))
+                    }
+                }
+                for (r in rows) {
+                    r.sortBy { it.x }
+                    val sb = StringBuilder()
+                    for (i in r.indices) {
+                        if (i > 0) {
+                            val dx = r[i].x - r[i - 1].x
+                            val estWidth = r[i - 1].text.length * 4.2
+                            sb.append(if (dx - estWidth > 16.0) "  |  " else " ")
+                        }
+                        sb.append(r[i].text)
+                    }
+                    flushLine(sb, lines)
+                }
+            } else {
+                for (ch in chunks) lines.add(ch.text)
             }
         }
         return lines

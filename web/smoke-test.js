@@ -1,4 +1,4 @@
-/* Headless verification harness for SpendTrack v1.1.0 */
+/* Headless verification harness for SpendTrack v1.2.0 */
 'use strict';
 const fs = require('fs');
 
@@ -117,7 +117,7 @@ function querySelect(sel, root, vivify = true) {
 const nativeCalls = [];
 const fakeNativeBridge = {
   isNativeApp: () => true,
-  getAppVersion: () => '1.1.0',
+  getAppVersion: () => '1.2.0',
   isDeviceAuthAvailable: () => true,
   authenticateDevice: () => { nativeCalls.push('auth'); },
   setSystemBars: (hex, dark) => { nativeCalls.push(`bars:${hex}:${dark}`); },
@@ -148,6 +148,7 @@ global.window = {
   innerHeight: 800,
   matchMedia: () => ({ matches: false }),
   addEventListener() {},
+  requestAnimationFrame: cb => cb(),
   SpendTrackNative: fakeNativeBridge,
 };
 let store = {};
@@ -158,10 +159,10 @@ global.localStorage = {
   clear: () => { store = {}; },
 };
 global.matchMedia = window.matchMedia;
+global.requestAnimationFrame = window.requestAnimationFrame;
 global.URL = { createObjectURL: () => 'blob:x', revokeObjectURL() {} };
 global.confirm = () => true;
 
-/* Set realistic slider default before loading app.js */
 document.getElementById('simRange').value = '20';
 document.getElementById('simTargetSelect').value = 'wants';
 
@@ -191,8 +192,9 @@ document.getElementById('sampleBtn').click();
 const after = hero.textContent;
 assert('sample data loads and updates hero total', before !== after && parseFloat(after.replace(/[^\d.]/g, '')) > 0);
 assert('transaction list populated with 9 current-month expenses', (document.getElementById('txBody').children || []).length === 9);
+assert('overview category mix card populated', (document.getElementById('overviewMixBody').children || []).length >= 3);
 assert('SVG donut chart renders segments', !document.getElementById('donutBox').hidden && (document.getElementById('donutBox').children || []).length === 1);
-assert('velocity forecast stat tile populated', document.getElementById('statForecast').textContent !== '—');
+assert('forecast stat tile populated', document.getElementById('statForecast').textContent !== '—');
 assert('4-pillar financial health breakdown rendered', (document.getElementById('healthPillars').children || []).length === 4);
 assert('weekday heatmap renders 7 day cells', (document.getElementById('weekdayHeatmap').children || []).length === 7);
 assert('50/30/20 allocation bars rendered', (document.getElementById('rule503020Body').children || []).length >= 3);
@@ -200,52 +202,58 @@ assert('payment method distribution rendered', (document.getElementById('payment
 assert('sample savings goals populated', (document.getElementById('goalsList').children || []).length === 2);
 assert('sample recurring bills populated', (document.getElementById('recurringList').children || []).length === 2);
 
-/* 3. All 24 themes (Professional, Luxury, Spatial, Signature AMOLED) */
-const ALL_24_THEMES = [
-  'executive', 'classic', 'swiss', 'nordic', 'banker', 'graphite',
-  'obsidian', 'titanium', 'monaco', 'velvet', 'espresso', 'solar', 'amethyst',
-  'liquid', 'expressive', 'sakura', 'ocean', 'matcha',
-  'intergalactic', 'blackhole', 'aurora', 'synthwave', 'cyberpunk', 'pixel'
+/* 3. All 12 curated themes + legacy migration */
+const ALL_12_THEMES = [
+  'mercury', 'editorial', 'swiss', 'graphite', 'nordic',
+  'banker', 'titanium', 'espresso', 'ocean', 'matcha',
+  'obsidian', 'amoled'
 ];
-assert('Theme Studio gallery renders all 24 theme cards', (document.getElementById('themeGalleryGrid').children || []).length === 24);
+assert('Theme gallery renders all 12 curated theme cards', (document.getElementById('themeGalleryGrid').children || []).length === 12);
 const themeSelect = document.getElementById('themeSelect');
 const docEl = document.documentElement;
-for (const th of ALL_24_THEMES) {
+for (const th of ALL_12_THEMES) {
   themeSelect.value = th;
   themeSelect.dispatchEvent({ type: 'change' });
   assert(`theme "${th}" activates cleanly`, docEl.getAttribute('data-theme') === th);
 }
-for (const locked of ['obsidian', 'velvet', 'amethyst', 'intergalactic', 'blackhole', 'aurora', 'synthwave', 'cyberpunk']) {
+for (const locked of ['obsidian', 'amoled']) {
   themeSelect.value = locked;
   themeSelect.dispatchEvent({ type: 'change' });
-  assert(`locked luxury/AMOLED theme "${locked}" forces dark mode`, docEl.getAttribute('data-mode') === 'dark' && document.getElementById('themeToggle').disabled);
+  assert(`locked dark theme "${locked}" forces dark mode`, docEl.getAttribute('data-mode') === 'dark' && document.getElementById('themeToggle').disabled);
 }
-themeSelect.value = 'executive';
+/* Verify legacy theme names migrate gracefully instead of breaking */
+themeSelect.value = 'intergalactic';
 themeSelect.dispatchEvent({ type: 'change' });
-assert('dual-mode professional theme "executive" enables light/dark toggle', !document.getElementById('themeToggle').disabled);
+assert('legacy theme "intergalactic" migrates cleanly to amoled', docEl.getAttribute('data-theme') === 'amoled');
+themeSelect.value = 'liquid';
+themeSelect.dispatchEvent({ type: 'change' });
+assert('legacy theme "liquid" migrates cleanly to nordic', docEl.getAttribute('data-theme') === 'nordic');
+themeSelect.value = 'mercury';
+themeSelect.dispatchEvent({ type: 'change' });
+assert('default theme "mercury" enables light/dark toggle', !document.getElementById('themeToggle').disabled);
 
-/* 4. Math expression calculator + Auto-category */
+/* 4. Math calculator + Auto-category */
 document.getElementById('addBtn').click();
 const fNote = document.getElementById('fNote');
 fNote.value = 'Swiggy dinner order';
 fNote.dispatchEvent({ type: 'input' });
-assert('NLP auto-categorizes Swiggy as Food', document.getElementById('fCategory').value === 'Food');
+assert('auto-categorizes Swiggy as Food', document.getElementById('fCategory').value === 'Food');
 document.getElementById('calcExprInput').value = '120 + 45 * 2';
 document.getElementById('applyCalcBtn').click();
-assert('Math calculator evaluates 120 + 45 * 2 = 210', document.getElementById('fAmount').value === '210');
+assert('math calculator evaluates 120 + 45 * 2 = 210', document.getElementById('fAmount').value === '210');
 document.getElementById('cancelBtn').click();
 
-/* 5. Income logging & Net Cashflow calculation */
+/* 5. Income logging & Net Cashflow */
 document.getElementById('heroAddIncomeBtn').click();
-assert('Income button switches dialog to Income mode', document.getElementById('dialogTitle').textContent === 'Log income');
+assert('income button switches dialog to Income mode', document.getElementById('dialogTitle').textContent === 'Log income');
 document.getElementById('fAmount').value = '2000';
 document.getElementById('fNote').value = 'Monthly Salary';
 document.getElementById('expenseForm').dispatchEvent({ type: 'submit' });
-assert('Hero Income displays logged $2,000 income', /2,000|2000/.test(document.getElementById('heroIncomeVal').textContent));
-assert('Savings rate percentage computed after income logged', /%/.test(document.getElementById('heroSavingsRate').textContent));
-assert('Expense total excludes income entries', parseFloat(document.getElementById('heroAmount').textContent.replace(/[^\d.]/g, '')) < 500);
+assert('hero Income displays logged income', /2,000|2000/.test(document.getElementById('heroIncomeVal').textContent));
+assert('savings rate percentage computed after income logged', /%/.test(document.getElementById('heroSavingsRate').textContent));
+assert('expense total excludes income entries', parseFloat(document.getElementById('heroAmount').textContent.replace(/[^\d.]/g, '')) < 500);
 
-/* 6. Interactive Financial Advisor & What-If Simulator */
+/* 6. Assistant & Simulator */
 document.getElementById('budgetBtn').click();
 document.getElementById('bAmount').value = '600';
 document.getElementById('budgetForm').dispatchEvent({ type: 'submit' });
@@ -253,27 +261,71 @@ const feedBefore = (document.getElementById('advisorFeed').children || []).lengt
 document.getElementById('advisorInput').value = 'Can I afford a 150 purchase today?';
 document.getElementById('advisorForm').dispatchEvent({ type: 'submit' });
 const feedAfter = (document.getElementById('advisorFeed').children || []).length;
-assert('Financial Advisor answers affordability query', feedAfter === feedBefore + 2);
-assert('What-If Simulator computes 4 wealth cards', (document.getElementById('simResults').children || []).length === 4);
+assert('money assistant answers affordability query', feedAfter === feedBefore + 2);
+assert('savings simulator computes 4 metric cards', (document.getElementById('simResults').children || []).length === 4);
 
-/* 7. PIN App Lock + Native Android Back/Shortcut & Print/Export Bridge */
+/* 7. PIN lock & native Android bridges */
 document.getElementById('setupPinBtn').click();
 document.getElementById('newPinInput').value = '2580';
 document.getElementById('pinSetupForm').dispatchEvent({ type: 'submit' });
 document.getElementById('lockNowBtn').click();
-assert('App Lock overlay activates when locked', !document.getElementById('lockOverlay').hidden);
+assert('passcode lock overlay activates', !document.getElementById('lockOverlay').hidden);
 window.__onNativeAuthResult(true);
-assert('Native Android biometric callback unlocks App Lock', document.getElementById('lockOverlay').hidden);
+assert('native device unlock dismisses passcode screen', document.getElementById('lockOverlay').hidden);
 
 window.__handleNativeShortcut('analytics');
-assert('Native Android shortcut switches workspace tab to analytics', document.getElementById('appShell').getAttribute('data-active-tab') === 'analytics');
+assert('native shortcut switches to analytics tab', document.getElementById('appShell').getAttribute('data-active-tab') === 'analytics');
 const handledBack = window.__handleAndroidBack();
-assert('Native Android back handler returns from analytics to overview', handledBack === true && document.getElementById('appShell').getAttribute('data-active-tab') === 'overview');
+assert('native back returns from analytics to overview', handledBack === true && document.getElementById('appShell').getAttribute('data-active-tab') === 'overview');
 
 document.getElementById('exportBtn').click();
 document.getElementById('exportCsvBtn').click();
 document.getElementById('printStatementBtn').click();
-assert('Native Android file export & PDF print bridges invoked', nativeCalls.some(c => c.startsWith('export:spendtrack-pro-backup.json')) && nativeCalls.some(c => c.startsWith('print:')));
+assert('native export and PDF print bridges invoked', nativeCalls.some(c => c.startsWith('export:spendtrack-pro-backup.json')) && nativeCalls.some(c => c.startsWith('print:')));
+
+/* 8. WCAG AA Contrast Audit on styles.css for ALL 12 themes x Light/Dark */
+const css = fs.readFileSync(__dirname + '/styles.css', 'utf8');
+function lum(hex) {
+  const h = hex.replace('#', '');
+  const vals = [0, 2, 4].map(i => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2];
+}
+function contrast(a, b) {
+  const l1 = lum(a), l2 = lum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+const pairs = [
+  ['--ink-1', '--surface', 4.5],
+  ['--ink-2', '--surface', 4.5],
+  ['--ink-3', '--surface', 4.5],
+  ['--ink-1', '--bg', 4.5],
+  ['--accent-ink', '--accent', 4.5],
+  ['--positive', '--positive-soft', 4.5],
+  ['--warning', '--warning-soft', 4.5],
+  ['--danger', '--danger-soft', 4.5],
+];
+const blockRe = /:root(?:\[data-theme="([^"]+)"\])?(?:\[data-mode(?:="([^"]+)")?\])?\s*\{([^}]+)\}/g;
+let m, contrastChecks = 0, contrastFailures = [];
+while ((m = blockRe.exec(css)) !== null) {
+  const theme = m[1] || 'root';
+  const mode = m[2] || 'light';
+  const body = m[3];
+  const vars = {};
+  for (const vm of body.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)) vars[vm[1]] = vm[2];
+  if (!vars['--surface'] || !vars['--ink-1']) continue;
+  for (const [fg, bg, min] of pairs) {
+    if (vars[fg] && vars[bg]) {
+      const r = contrast(vars[fg], vars[bg]);
+      contrastChecks++;
+      if (r < min) contrastFailures.push(`${theme}/${mode} ${fg}(${vars[fg]}) on ${bg}(${vars[bg]}) = ${r.toFixed(2)}`);
+    }
+  }
+}
+assert(`WCAG AA contrast >= 4.5:1 across all ${contrastChecks} theme token pairs (${contrastFailures.length} fails)`, contrastFailures.length === 0);
+if (contrastFailures.length) console.error('CONTRAST ISSUES:\n' + contrastFailures.join('\n'));
 
 fs.writeFileSync(__dirname + '/smoke-out.txt', out.join('\n'));
 console.log(`ALL ${out.length} ASSERTIONS RAN · EXIT CODE: ${process.exitCode || 0}`);

@@ -1,32 +1,37 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="executive" data-mode="light">
+<html lang="en" data-theme="mercury" data-mode="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0f172a" id="metaThemeColor">
+  <meta name="theme-color" content="#f5f6f8" id="metaThemeColor">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>SpendTrack Pro · Prajwal A Kambar</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>SpendTrack</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Privacy App Lock Screen Overlay -->
-  <div id="lockOverlay" class="lock-overlay" hidden aria-modal="true" role="dialog" aria-label="Unlock SpendTrack Pro">
+  <!-- App Lock Overlay -->
+  <div id="lockOverlay" class="lock-overlay" hidden aria-modal="true" role="dialog" aria-label="Unlock SpendTrack">
     <div class="lock-card">
-      <div class="lock-badge" aria-hidden="true">¤</div>
-      <h2 class="lock-title">SpendTrack Pro Locked</h2>
-      <p class="lock-sub" id="lockSubText">Enter your 4-digit PIN to access your private financial ledger</p>
+      <div class="lock-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="9" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+      </div>
+      <h2 class="lock-title">Enter Passcode</h2>
+      <p class="lock-sub" id="lockSubText">SpendTrack is locked on this device.</p>
       <div class="pin-dots" id="pinDots" aria-live="polite">
         <span class="pin-dot"></span>
         <span class="pin-dot"></span>
         <span class="pin-dot"></span>
         <span class="pin-dot"></span>
       </div>
-      <p class="lock-error" id="lockError" hidden>Incorrect PIN. Try again.</p>
+      <p class="lock-error" id="lockError" hidden>Incorrect PIN. Please try again.</p>
       <div class="pin-pad" id="pinPad">
         <button type="button" class="pin-key" data-pin="1">1</button>
         <button type="button" class="pin-key" data-pin="2">2</button>
@@ -37,259 +42,286 @@
         <button type="button" class="pin-key" data-pin="7">7</button>
         <button type="button" class="pin-key" data-pin="8">8</button>
         <button type="button" class="pin-key" data-pin="9">9</button>
-        <button type="button" class="pin-key pin-key-fn" id="biometricUnlockBtn" title="Biometric / Device Unlock">🔓</button>
+        <button type="button" class="pin-key pin-key-fn" id="biometricUnlockBtn" aria-label="Device unlock" title="Unlock with device credentials">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 11a2 2 0 0 1 2 2c0 2.5-.5 4.5-1.5 6"/>
+            <path d="M8.5 13a3.5 3.5 0 0 1 7 0c0 1.8-.3 3.4-.9 4.8"/>
+            <path d="M5.5 12a6.5 6.5 0 0 1 13 0c0 2-.2 3.8-.7 5.5"/>
+            <path d="M7.5 18.5c.7-1.5 1-3.4 1-5.5"/>
+          </svg>
+        </button>
         <button type="button" class="pin-key" data-pin="0">0</button>
-        <button type="button" class="pin-key pin-key-fn" id="pinBackspaceBtn" aria-label="Backspace">⌫</button>
+        <button type="button" class="pin-key pin-key-fn" id="pinBackspaceBtn" aria-label="Delete digit">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 6H8l-5 6 5 6h13a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>
+            <path d="m12 10 4 4m0-4-4 4"/>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
 
-  <div class="page" id="appShell" data-active-tab="overview">
+  <div class="app-shell" id="appShell" data-active-tab="overview">
 
-    <!-- Universal Adaptive Top Bar -->
+    <!-- Top Header -->
     <header class="topbar">
-      <div class="brand-cluster">
+      <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">¤</span>
-          <div class="brand-text">
-            <span class="brand-name">SpendTrack <span class="pro-badge">PRO</span></span>
-          </div>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <rect x="3" y="12" width="4" height="9" rx="1.2" fill="currentColor" opacity="0.55"/>
+              <rect x="10" y="7" width="4" height="14" rx="1.2" fill="currentColor" opacity="0.82"/>
+              <rect x="17" y="3" width="4" height="18" rx="1.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-name">SpendTrack</span>
         </div>
-      </div>
 
-      <nav class="month-nav" aria-label="Selected month">
-        <button id="prevMonth" class="icon-btn" aria-label="Previous month">‹</button>
-        <button id="monthLabel" class="month-label" aria-live="polite" title="Jump to current month">—</button>
-        <button id="nextMonth" class="icon-btn" aria-label="Next month">›</button>
-        <button id="todayBtn" class="ghost-btn today-btn">Today</button>
-      </nav>
+        <nav class="month-nav" aria-label="Selected month">
+          <button type="button" id="prevMonth" class="icon-btn" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" id="monthLabel" class="month-label" aria-live="polite" title="Jump to current month">—</button>
+          <button type="button" id="nextMonth" class="icon-btn" aria-label="Next month">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" id="todayBtn" class="ghost-btn btn-xs today-btn">Today</button>
+        </nav>
 
-      <div class="topbar-actions">
-        <label class="visually-hidden" for="currency">Currency</label>
-        <select id="currency" class="select compact-select" aria-label="Currency">
-          <option value="INR">₹ INR</option>
-          <option value="USD">$ USD</option>
-          <option value="EUR">€ EUR</option>
-          <option value="GBP">£ GBP</option>
-          <option value="JPY">¥ JPY</option>
-          <option value="CAD">CA$ CAD</option>
-          <option value="AUD">A$ AUD</option>
-          <option value="SGD">S$ SGD</option>
-          <option value="AED">AED</option>
-          <option value="CHF">CHF</option>
-          <option value="NGN">₦ NGN</option>
-          <option value="PHP">₱ PHP</option>
-          <option value="BRL">R$ BRL</option>
-          <option value="ZAR">R ZAR</option>
-          <option value="CNY">¥ CNY</option>
-          <option value="KRW">₩ KRW</option>
-        </select>
+        <div class="topbar-actions">
+          <label class="visually-hidden" for="currency">Currency</label>
+          <select id="currency" class="select compact-select" aria-label="Currency">
+            <option value="INR">INR ₹</option>
+            <option value="USD">USD $</option>
+            <option value="EUR">EUR €</option>
+            <option value="GBP">GBP £</option>
+            <option value="JPY">JPY ¥</option>
+            <option value="CAD">CAD $</option>
+            <option value="AUD">AUD $</option>
+            <option value="SGD">SGD $</option>
+            <option value="AED">AED</option>
+            <option value="CHF">CHF</option>
+            <option value="NGN">NGN ₦</option>
+            <option value="PHP">PHP ₱</option>
+            <option value="BRL">BRL R$</option>
+            <option value="ZAR">ZAR R</option>
+            <option value="CNY">CNY ¥</option>
+            <option value="KRW">KRW ₩</option>
+          </select>
 
-        <label class="visually-hidden" for="themeSelect">Theme</label>
-        <select id="themeSelect" class="select theme-select" aria-label="Theme">
-          <optgroup label="Professional &amp; Executive">
-            <option value="executive">Executive Slate</option>
-            <option value="classic">Clean Minimal</option>
-            <option value="swiss">Swiss Editorial</option>
-            <option value="nordic">Nordic Frost</option>
-            <option value="banker">Emerald Private Bank</option>
-            <option value="graphite">Graphite Pro</option>
-          </optgroup>
-          <optgroup label="Luxury &amp; Premium">
-            <option value="obsidian">Obsidian Luxe (24K)</option>
-            <option value="titanium">Titanium Ultra</option>
-            <option value="monaco">Monaco Yacht</option>
-            <option value="velvet">Royal Velvet</option>
-            <option value="espresso">Espresso Leather</option>
-            <option value="solar">Solar Gold</option>
-            <option value="amethyst">Sapphire Crystal</option>
-          </optgroup>
-          <optgroup label="Spatial, Glass &amp; Organic">
-            <option value="liquid">Liquid iOS Glass</option>
-            <option value="expressive">M3 Expressive</option>
-            <option value="sakura">Sakura Glass</option>
-            <option value="ocean">Deep Ocean</option>
-            <option value="matcha">Matcha Paper</option>
-          </optgroup>
-          <optgroup label="Signature AMOLED &amp; Neon">
-            <option value="intergalactic">Intergalactic</option>
-            <option value="blackhole">Black Hole (AMOLED)</option>
-            <option value="aurora">Aurora (AMOLED)</option>
-            <option value="synthwave">Synthwave</option>
-            <option value="cyberpunk">Cyberpunk</option>
-            <option value="pixel">Pixel 8-Bit</option>
-          </optgroup>
-        </select>
+          <label class="visually-hidden" for="themeSelect">Theme</label>
+          <select id="themeSelect" class="select theme-select" aria-label="Theme">
+            <optgroup label="Core &amp; Editorial">
+              <option value="mercury">Mercury</option>
+              <option value="editorial">Editorial</option>
+              <option value="swiss">Swiss Ledger</option>
+              <option value="graphite">Graphite</option>
+              <option value="nordic">Nordic Mist</option>
+            </optgroup>
+            <optgroup label="Heritage &amp; Craft">
+              <option value="banker">Private Bank</option>
+              <option value="titanium">Titanium</option>
+              <option value="espresso">Espresso</option>
+              <option value="ocean">Oceanic Slate</option>
+              <option value="matcha">Kyoto Matcha</option>
+            </optgroup>
+            <optgroup label="Dark Editions">
+              <option value="obsidian">Obsidian Gold</option>
+              <option value="amoled">AMOLED Pure</option>
+            </optgroup>
+          </select>
 
-        <button id="themeToggle" class="ghost-btn mode-btn" aria-pressed="false">Dark</button>
-        <button id="openThemeStudioBtn" class="icon-btn studio-shortcut-btn" title="Open Theme Studio &amp; Settings" aria-label="Open Theme Studio">🎨</button>
-        <button id="addIncomeTopBtn" class="ghost-btn income-top-btn" title="Log income">＋ Income</button>
-        <button id="addBtn" class="primary-btn add-main-btn">＋ Add expense</button>
+          <button type="button" id="themeToggle" class="icon-btn mode-btn" aria-pressed="false" aria-label="Toggle light or dark mode" title="Toggle appearance">
+            <svg class="ico-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          </button>
+
+          <button type="button" id="addIncomeTopBtn" class="ghost-btn income-top-btn">Income</button>
+          <button type="button" id="addBtn" class="primary-btn add-main-btn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Desktop / Tablet Segmented Workspace Bar -->
-    <nav class="workspace-nav" id="workspaceNav" aria-label="App sections">
-      <button type="button" class="ws-tab is-active" data-tab="overview">
-        <span class="ws-tab-ico" aria-hidden="true">◈</span><span>Overview</span>
-      </button>
-      <button type="button" class="ws-tab" data-tab="analytics">
-        <span class="ws-tab-ico" aria-hidden="true">▤</span><span>Analytics</span>
-      </button>
-      <button type="button" class="ws-tab" data-tab="ledger">
-        <span class="ws-tab-ico" aria-hidden="true">☰</span><span>Ledger</span>
-        <span class="ws-badge" id="ledgerCountBadge">0</span>
-      </button>
-      <button type="button" class="ws-tab" data-tab="goals">
-        <span class="ws-tab-ico" aria-hidden="true">◎</span><span>Budgets &amp; Goals</span>
-      </button>
-      <button type="button" class="ws-tab" data-tab="studio">
-        <span class="ws-tab-ico" aria-hidden="true">✦</span><span>Advisor &amp; Themes</span>
-      </button>
-      <button type="button" class="ws-tab ws-tab-all" data-tab="all" title="Show all workspace panels on one screen">
-        <span class="ws-tab-ico" aria-hidden="true">⊞</span><span>Full Canvas</span>
-      </button>
-    </nav>
+    <!-- Desktop / Tablet Tab Bar -->
+    <div class="workspace-nav-wrap">
+      <nav class="workspace-nav" id="workspaceNav" aria-label="Workspace sections">
+        <button type="button" class="ws-tab is-active" data-tab="overview">Overview</button>
+        <button type="button" class="ws-tab" data-tab="analytics">Analytics</button>
+        <button type="button" class="ws-tab" data-tab="ledger">
+          <span>Transactions</span>
+          <span class="ws-badge" id="ledgerCountBadge">0</span>
+        </button>
+        <button type="button" class="ws-tab" data-tab="goals">Budgets &amp; Bills</button>
+        <button type="button" class="ws-tab" data-tab="studio">Settings &amp; Themes</button>
+        <button type="button" class="ws-tab ws-tab-all" data-tab="all" title="Show every panel on one screen">All panels</button>
+      </nav>
+    </div>
 
-    <main id="mainWorkspace">
-      <!-- ==================== PANEL: OVERVIEW ==================== -->
-      <!-- Hero + Cashflow Strip -->
-      <section class="hero" data-panel="overview" aria-label="Month total">
-        <div class="hero-top-grid">
-          <div class="hero-primary">
-            <div class="hero-greeting-row">
-              <p class="hero-greeting" id="heroGreeting">Hello, Prajwal A Kambar</p>
+    <main id="mainWorkspace" class="workspace">
+
+      <!-- ================================================================ -->
+      <!-- 1. OVERVIEW                                                       -->
+      <!-- ================================================================ -->
+
+      <!-- Primary Financial Summary Card with subtle editorial photograph -->
+      <section class="card hero-card" data-panel="overview" aria-label="Monthly summary">
+        <div class="hero-layout">
+          <div class="hero-main">
+            <div class="hero-eyebrow-row">
+              <p class="hero-greeting" id="heroGreeting">Good morning, Prajwal A Kambar</p>
               <span class="streak-pill" id="streakBadge" hidden></span>
             </div>
+
             <p class="hero-label">Spent in <span id="heroMonthName">—</span></p>
             <p class="hero-number" id="heroAmount">—</p>
             <p class="hero-delta" id="heroDelta"></p>
-          </div>
 
-          <!-- Executive Cashflow & Health Summary Widget -->
-          <div class="hero-cashflow-box" id="heroCashflowBox">
-            <div class="cf-mini-grid">
+            <!-- Quiet 3-column Cashflow Row -->
+            <div class="cashflow-strip">
               <div class="cf-item">
                 <span class="cf-label">Income</span>
-                <span class="cf-val is-income" id="heroIncomeVal">—</span>
+                <span class="cf-val" id="heroIncomeVal">—</span>
               </div>
+              <div class="cf-divider" aria-hidden="true"></div>
               <div class="cf-item">
-                <span class="cf-label">Net Cashflow</span>
+                <span class="cf-label">Net Balance</span>
                 <span class="cf-val" id="heroNetVal">—</span>
               </div>
+              <div class="cf-divider" aria-hidden="true"></div>
               <div class="cf-item">
                 <span class="cf-label">Savings Rate</span>
                 <span class="cf-val" id="heroSavingsRate">—</span>
               </div>
-              <div class="cf-item">
-                <span class="cf-label">Safe / Day</span>
-                <span class="cf-val" id="heroSafeDaily">—</span>
-              </div>
             </div>
-            <div class="cf-actions">
-              <button type="button" class="cf-btn" id="heroAddIncomeBtn">＋ Log Income</button>
-              <button type="button" class="cf-btn" id="heroReportBtn">⎙ Statement PDF</button>
+
+            <div class="hero-actions">
+              <button type="button" class="ghost-btn btn-sm" id="heroAddIncomeBtn">Record income</button>
+              <button type="button" class="ghost-btn btn-sm" id="heroReportBtn">Export statement</button>
+              <span class="hero-safe-tag" id="heroSafeWrap">Safe/day: <strong id="heroSafeDaily">—</strong></span>
             </div>
           </div>
+
+          <figure class="hero-media" aria-hidden="true">
+            <img src="assets/hero-editorial.jpg" alt="" class="feature-img" loading="eager" decoding="async">
+            <div class="hero-media-scrim"></div>
+          </figure>
         </div>
 
-        <div class="quick-add" id="quickAddRow" aria-label="Quick add presets">
-          <span class="quick-add-label">Quick add:</span>
-          <button type="button" class="quick-chip" data-note="Coffee" data-cat="Food">☕ Coffee</button>
-          <button type="button" class="quick-chip" data-note="Lunch" data-cat="Food">🍽 Lunch</button>
-          <button type="button" class="quick-chip" data-note="Cab ride" data-cat="Transport">🚕 Cab</button>
-          <button type="button" class="quick-chip" data-note="Groceries" data-cat="Food">🛒 Groceries</button>
-          <button type="button" class="quick-chip" data-note="Utility bill" data-cat="Bills & Utilities">⚡ Bill</button>
-        </div>
+        <!-- Quick-add strip -->
+        <div class="quick-add" id="quickAddRow" aria-label="Quick add presets"></div>
       </section>
 
-      <!-- Upcoming Recurring Bills Alert Strip -->
-      <section class="card upcoming-strip" id="upcomingBillsStrip" data-panel="overview" hidden aria-label="Upcoming recurring bills">
+      <!-- Upcoming Bills Alert (only visible when bills are due within 7 days) -->
+      <section class="card upcoming-strip" id="upcomingBillsStrip" data-panel="overview" hidden aria-label="Upcoming bills">
         <div class="upcoming-strip-inner" id="upcomingStripContent"></div>
       </section>
 
-      <!-- Monthly Budget & Pace -->
-      <section class="card budget-card" id="budgetCard" data-panel="overview goals" aria-label="Monthly budget and pace">
+      <!-- Budget Pacing Card -->
+      <section class="card budget-card" id="budgetCard" data-panel="overview goals" aria-label="Monthly budget">
         <div class="budget-head">
           <div class="budget-title-wrap">
-            <span class="card-title">Monthly budget</span>
-            <span class="budget-pill" id="budgetStatus" hidden></span>
+            <h2 class="card-title">Monthly budget</h2>
+            <span class="status-pill" id="budgetStatus" hidden></span>
           </div>
           <div class="budget-actions">
-            <span class="budget-meta" id="budgetMeta">No budget set yet</span>
-            <button id="budgetBtn" class="table-btn">Set budget</button>
+            <span class="budget-meta" id="budgetMeta">No target set</span>
+            <button type="button" id="budgetBtn" class="ghost-btn btn-xs">Set budget</button>
           </div>
         </div>
-        <div class="budget-track" id="budgetTrack" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <div class="budget-track" id="budgetTrack" role="progressbar" aria-label="Budget progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
           <div class="budget-fill" id="budgetFill"></div>
-          <div class="budget-pace" id="budgetPace" title="Expected pace for today" hidden></div>
+          <div class="budget-pace" id="budgetPace" title="Expected pace today" hidden></div>
         </div>
         <p class="budget-foot" id="budgetFoot"></p>
       </section>
 
-      <!-- Stat tiles -->
-      <section class="stats" data-panel="overview" aria-label="Month summary">
+      <!-- 4 Core Snapshot Metrics (zero duplication, crisp rhythm) -->
+      <section class="stats-grid" data-panel="overview" aria-label="Key metrics">
         <article class="stat-tile">
           <p class="stat-label">Today</p>
           <p class="stat-value" id="todayValue">—</p>
           <p class="stat-delta" id="todayDelta"></p>
-          <p class="stat-delta stat-delta-muted" id="todayHint"></p>
-        </article>
-        <article class="stat-tile">
-          <p class="stat-label">Transactions</p>
-          <p class="stat-value" id="statTx">—</p>
-          <p class="stat-delta" id="statTxDelta"></p>
+          <p class="stat-meta" id="todayHint"></p>
         </article>
         <article class="stat-tile">
           <p class="stat-label">Daily average</p>
           <p class="stat-value" id="statDaily">—</p>
-          <p class="stat-delta stat-delta-muted" id="statDailyHint"></p>
-        </article>
-        <article class="stat-tile">
-          <p class="stat-label">Biggest category</p>
-          <p class="stat-value stat-value-sm" id="statTopCat">—</p>
-          <p class="stat-delta stat-delta-muted" id="statTopCatAmt"></p>
-        </article>
-        <article class="stat-tile">
-          <p class="stat-label">Categories used</p>
-          <p class="stat-value" id="statCats">—</p>
-          <p class="stat-delta stat-delta-muted" id="statCatsHint">of 8 tracked</p>
+          <p class="stat-meta" id="statDailyHint"></p>
+          <p class="stat-meta" id="statTxDelta"></p>
         </article>
         <article class="stat-tile">
           <p class="stat-label">Month forecast</p>
           <p class="stat-value" id="statForecast">—</p>
-          <p class="stat-delta stat-delta-muted" id="statForecastHint">Velocity model</p>
+          <p class="stat-meta" id="statForecastHint">Based on current pace</p>
+        </article>
+        <article class="stat-tile">
+          <p class="stat-label">Top category</p>
+          <p class="stat-value stat-value-sm" id="statTopCat">—</p>
+          <p class="stat-meta" id="statTopCatAmt"></p>
+          <p class="stat-meta" id="statCatsHint"></p>
+        </article>
+        <!-- Hidden compatibility hooks for stats count -->
+        <span id="statTx" hidden>0</span>
+        <span id="statCats" hidden>0</span>
+      </section>
+
+      <!-- Compact Spending Mix + Key Observations (Overview 2-Column) -->
+      <section class="grid-2" data-panel="overview">
+        <!-- Category Mix Preview -->
+        <article class="card" id="overviewMixCard">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Where it went</h2>
+              <p class="card-sub" id="overviewMixSub">Top categories this month</p>
+            </div>
+            <button type="button" class="link-btn" id="viewFullAnalyticsBtn">Full report</button>
+          </div>
+          <div id="overviewMixBody" class="overview-mix-body"></div>
+        </article>
+
+        <!-- Key Observations & Health Score -->
+        <article class="card" id="insightsCard">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Observations</h2>
+              <p class="card-sub" id="insightsSub">What stands out right now</p>
+            </div>
+            <span class="status-pill" id="healthScorePill" hidden></span>
+          </div>
+          <div class="health-pillars" id="healthPillars" hidden></div>
+          <div class="insights-list" id="insightsGrid"></div>
+          <div class="card-foot-action">
+            <button type="button" class="link-btn" id="askAdvisorJumpBtn">Open money assistant →</button>
+          </div>
         </article>
       </section>
 
-      <!-- Smart Insights + Health Score Breakdown -->
-      <section class="card insights-card" id="insightsCard" data-panel="overview" aria-label="Smart financial insights">
-        <div class="card-head insights-head">
-          <div>
-            <span class="card-title">Smart intelligence</span>
-            <span class="card-sub" id="insightsSub">Live multi-factor analysis of your spending</span>
-          </div>
-          <div class="insights-head-right">
-            <span class="health-pill" id="healthScorePill" hidden></span>
-            <button type="button" class="table-btn" id="askAdvisorJumpBtn">✦ Ask Advisor</button>
-          </div>
+      <!-- ================================================================ -->
+      <!-- 2. ANALYTICS                                                      -->
+      <!-- ================================================================ -->
+
+      <section class="feature-banner" data-panel="analytics" aria-label="Analytics overview">
+        <img src="assets/feature-analytics.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <div class="feature-banner-overlay"></div>
+        <div class="feature-banner-copy">
+          <p class="banner-eyebrow">Analytics</p>
+          <h2 class="banner-title">Trends, patterns &amp; category balance</h2>
+          <p class="banner-sub">Compare months side by side, inspect daily cadence, and see how your income splits across essentials and wants.</p>
         </div>
-        <!-- 4-Pillar Health Sub-bars -->
-        <div class="health-pillars" id="healthPillars" hidden></div>
-        <div class="insights-grid" id="insightsGrid"></div>
       </section>
 
-      <!-- ==================== PANEL: ANALYTICS ==================== -->
-      <section class="grid" data-panel="overview analytics">
+      <section class="grid-2" data-panel="analytics">
         <figure class="card chart-card" id="trendCard">
           <figcaption class="card-head">
             <div>
-              <span class="card-title">Spending trend</span>
-              <span class="card-sub" id="trendSub">Last 6 months</span>
+              <h2 class="card-title">6-month trend</h2>
+              <p class="card-sub" id="trendSub">Monthly spending totals</p>
             </div>
-            <button class="table-btn" aria-expanded="false">View table</button>
+            <button type="button" class="ghost-btn btn-xs table-btn" aria-expanded="false">View table</button>
           </figcaption>
-          <div class="chart" id="trendChart" role="img" aria-label="Bar chart of monthly spending, last six months"></div>
+          <div class="chart" id="trendChart" role="img" aria-label="Bar chart of monthly spending"></div>
           <div class="table-view" id="trendTable" hidden>
             <table>
               <caption class="visually-hidden">Last six months, monthly totals</caption>
@@ -302,14 +334,14 @@
         <figure class="card chart-card" id="breakdownCard">
           <figcaption class="card-head">
             <div>
-              <span class="card-title">Where it went</span>
-              <span class="card-sub" id="breakdownSub">By category</span>
+              <h2 class="card-title">Category breakdown</h2>
+              <p class="card-sub" id="breakdownSub">Click a bar to filter ledger</p>
             </div>
-            <button class="table-btn" aria-expanded="false">View table</button>
+            <button type="button" class="ghost-btn btn-xs table-btn" aria-expanded="false">View table</button>
           </figcaption>
           <div class="breakdown-layout">
             <div class="donut-box" id="donutBox" hidden aria-hidden="true"></div>
-            <div class="chart breakdown" id="breakdownChart" role="img" aria-label="Ranked bar chart of spending by category"></div>
+            <div class="chart breakdown" id="breakdownChart" role="img" aria-label="Spending by category"></div>
           </div>
           <div class="table-view" id="breakdownTable" hidden>
             <table>
@@ -321,14 +353,13 @@
         </figure>
       </section>
 
-      <!-- Spending by day -->
       <section class="card chart-card" id="dayCard" data-panel="analytics">
         <div class="card-head">
           <div>
-            <span class="card-title">Spending by day</span>
-            <span class="card-sub" id="daySub"></span>
+            <h2 class="card-title">Daily spending</h2>
+            <p class="card-sub" id="daySub"></p>
           </div>
-          <button class="table-btn" aria-expanded="false">View table</button>
+          <button type="button" class="ghost-btn btn-xs table-btn" aria-expanded="false">View table</button>
         </div>
         <div class="chart day-chart" id="dayChart" role="img" aria-label="Daily spending bars"></div>
         <div class="table-view" id="dayTable" hidden>
@@ -340,13 +371,12 @@
         </div>
       </section>
 
-      <!-- Advanced Analytics Row: Day-of-Week Heatmap + 50/30/20 Needs-Wants-Savings + Payment Methods -->
-      <section class="grid grid-3" data-panel="analytics" aria-label="Deep analytics">
+      <section class="grid-3" data-panel="analytics" aria-label="Additional breakdowns">
         <article class="card" id="weekdayCard">
           <div class="card-head">
             <div>
-              <span class="card-title">Weekday rhythm</span>
-              <span class="card-sub">Average &amp; total by day</span>
+              <h2 class="card-title">Weekday rhythm</h2>
+              <p class="card-sub">Total spend by day of week</p>
             </div>
           </div>
           <div id="weekdayHeatmap" class="weekday-heatmap"></div>
@@ -355,8 +385,8 @@
         <article class="card" id="rule503020Card">
           <div class="card-head">
             <div>
-              <span class="card-title">50 / 30 / 20 Balance</span>
-              <span class="card-sub">Needs · Wants · Savings</span>
+              <h2 class="card-title">50 / 30 / 20 split</h2>
+              <p class="card-sub">Needs, wants &amp; savings</p>
             </div>
           </div>
           <div id="rule503020Body" class="rule-split-body"></div>
@@ -365,96 +395,119 @@
         <article class="card" id="paymentMethodCard">
           <div class="card-head">
             <div>
-              <span class="card-title">Payment channels</span>
-              <span class="card-sub">How you pay</span>
+              <h2 class="card-title">Payment methods</h2>
+              <p class="card-sub">Distribution across channels</p>
             </div>
           </div>
           <div id="paymentMethodBody" class="pay-method-body"></div>
         </article>
       </section>
 
-      <!-- ==================== PANEL: GOALS & BUDGETS ==================== -->
-      <section class="grid" data-panel="goals" aria-label="Category budgets and savings goals">
-        <!-- Per-Category Sub-Budgets -->
+      <!-- ================================================================ -->
+      <!-- 3. BUDGETS, GOALS & RECURRING BILLS                               -->
+      <!-- ================================================================ -->
+
+      <section class="feature-banner" data-panel="goals" aria-label="Budgets and savings goals">
+        <img src="assets/feature-goals.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <div class="feature-banner-overlay"></div>
+        <div class="feature-banner-copy">
+          <p class="banner-eyebrow">Planning</p>
+          <h2 class="banner-title">Budgets, savings targets &amp; fixed bills</h2>
+          <p class="banner-sub">Keep discretionary spending capped by category, fund upcoming purchases steadily, and log recurring bills in one tap.</p>
+        </div>
+      </section>
+
+      <section class="grid-2" data-panel="goals">
         <article class="card" id="catBudgetsCard">
           <div class="card-head">
             <div>
-              <span class="card-title">Category guardrails</span>
-              <span class="card-sub" id="catBudgetsSub">Per-category monthly caps</span>
+              <h2 class="card-title">Category caps</h2>
+              <p class="card-sub" id="catBudgetsSub">Optional monthly limits</p>
             </div>
-            <button type="button" class="table-btn" id="editCatBudgetsBtn">Configure caps</button>
+            <button type="button" class="ghost-btn btn-xs" id="editCatBudgetsBtn">Edit caps</button>
           </div>
-          <div id="catBudgetsList" class="cat-budgets-list"></div>
+          <div id="catBudgetsList" class="stack-list"></div>
         </article>
 
-        <!-- Savings Goals & Sinking Funds -->
         <article class="card" id="savingsGoalsCard">
           <div class="card-head">
             <div>
-              <span class="card-title">Savings goals</span>
-              <span class="card-sub" id="goalsSub">Targets &amp; wishlists</span>
+              <h2 class="card-title">Savings goals</h2>
+              <p class="card-sub" id="goalsSub">Targets &amp; funds</p>
             </div>
-            <button type="button" class="primary-btn btn-sm" id="addGoalBtn">＋ New goal</button>
+            <button type="button" class="primary-btn btn-xs" id="addGoalBtn">New goal</button>
           </div>
-          <div id="goalsList" class="goals-list"></div>
+          <div id="goalsList" class="stack-list"></div>
         </article>
       </section>
 
-      <!-- Recurring Subscriptions & Fixed Bills Manager -->
-      <section class="card" id="recurringCard" data-panel="goals" aria-label="Recurring bills and subscriptions">
+      <section class="card" id="recurringCard" data-panel="goals">
         <div class="card-head">
           <div>
-            <span class="card-title">Subscriptions &amp; recurring bills</span>
-            <span class="card-sub" id="recurringSub">Track fixed monthly commitments</span>
+            <h2 class="card-title">Recurring bills &amp; subscriptions</h2>
+            <p class="card-sub" id="recurringSub">Fixed monthly commitments</p>
           </div>
-          <button type="button" class="primary-btn btn-sm" id="addRecurringBtn">＋ Add subscription</button>
+          <button type="button" class="primary-btn btn-xs" id="addRecurringBtn">Add bill</button>
         </div>
-        <div id="recurringList" class="recurring-list"></div>
+        <div id="recurringList" class="recurring-grid"></div>
       </section>
 
-      <!-- ==================== PANEL: ADVISOR & THEME STUDIO ==================== -->
-      <section class="grid" data-panel="studio" aria-label="Intelligent advisor and simulator">
-        <!-- Interactive Smart Financial Advisor -->
-        <article class="card advisor-card" id="advisorCard">
+      <!-- ================================================================ -->
+      <!-- 4. SETTINGS, ASSISTANT & THEMES                                   -->
+      <!-- ================================================================ -->
+
+      <section class="feature-banner" data-panel="studio" aria-label="Assistant and settings">
+        <img src="assets/feature-advisor.jpg" alt="" class="feature-banner-img" loading="lazy" decoding="async">
+        <div class="feature-banner-overlay"></div>
+        <div class="feature-banner-copy">
+          <p class="banner-eyebrow">Guidance &amp; Appearance</p>
+          <h2 class="banner-title">Money assistant, themes &amp; privacy</h2>
+          <p class="banner-sub">Ask plain questions about your month, test spending adjustments, pick a calibrated visual theme, or lock your ledger.</p>
+        </div>
+      </section>
+
+      <section class="grid-2" data-panel="studio">
+        <!-- Money Assistant -->
+        <article class="card" id="advisorCard">
           <div class="card-head">
             <div>
-              <span class="card-title">✦ Intelligent Financial Advisor</span>
-              <span class="card-sub">Private on-device intelligence</span>
+              <h2 class="card-title">Money assistant</h2>
+              <p class="card-sub">Private, calculated locally on your device</p>
             </div>
           </div>
           <div class="advisor-prompts" id="advisorPrompts">
-            <button type="button" class="quick-chip" data-ask="Executive summary of this month">📋 Month Audit</button>
-            <button type="button" class="quick-chip" data-ask="Where are my biggest money leaks?">🔍 Find Leaks</button>
-            <button type="button" class="quick-chip" data-ask="Can I afford a 1500 purchase today?">💳 Afford 1,500?</button>
-            <button type="button" class="quick-chip" data-ask="How is my 50/30/20 Needs vs Wants balance?">⚖️ 50/30/20 Check</button>
-            <button type="button" class="quick-chip" data-ask="Forecast my month-end spend and savings">📈 Forecast</button>
+            <button type="button" class="prompt-chip" data-ask="Give me a summary of this month">Month summary</button>
+            <button type="button" class="prompt-chip" data-ask="Where can I cut spending?">Cutback ideas</button>
+            <button type="button" class="prompt-chip" data-ask="Can I afford a 1500 purchase today?">Afford 1,500?</button>
+            <button type="button" class="prompt-chip" data-ask="How is my 50/30/20 balance?">50/30/20 check</button>
+            <button type="button" class="prompt-chip" data-ask="Forecast my month-end spend">Forecast</button>
           </div>
           <div class="advisor-feed" id="advisorFeed" aria-live="polite"></div>
           <form id="advisorForm" class="advisor-input-row">
-            <input type="text" id="advisorInput" class="text-input" placeholder="Ask e.g. 'Can I afford 2500?' or 'Compare Food vs last month'…">
-            <button type="submit" class="primary-btn">Ask</button>
+            <input type="text" id="advisorInput" class="text-input" placeholder="Ask about a category, budget, or purchase…">
+            <button type="submit" class="primary-btn btn-sm">Ask</button>
           </form>
         </article>
 
-        <!-- What-If Wealth & Cutback Simulator -->
-        <article class="card simulator-card" id="simulatorCard">
+        <!-- Savings Simulator -->
+        <article class="card" id="simulatorCard">
           <div class="card-head">
             <div>
-              <span class="card-title">What-If Savings Simulator</span>
-              <span class="card-sub">Model habit adjustments</span>
+              <h2 class="card-title">Savings simulator</h2>
+              <p class="card-sub">Estimate impact of small habit changes</p>
             </div>
           </div>
           <div class="sim-body">
             <label class="field">
-              <span class="field-label">Trim discretionary / top category spend by: <strong id="simPctLabel">20%</strong></span>
+              <span class="field-label">Reduce selected spend by <strong id="simPctLabel">20%</strong></span>
               <input type="range" id="simRange" class="sim-slider" min="5" max="50" step="5" value="20">
             </label>
             <label class="field">
-              <span class="field-label" for="simTargetSelect">Apply cutback to</span>
+              <span class="field-label" for="simTargetSelect">Apply adjustment to</span>
               <select id="simTargetSelect" class="select wide">
-                <option value="wants">All "Wants" (Discretionary)</option>
-                <option value="top">Biggest Spending Category</option>
-                <option value="all">Total Monthly Spend</option>
+                <option value="wants">Discretionary wants</option>
+                <option value="top">Biggest category</option>
+                <option value="all">Total monthly spend</option>
               </select>
             </label>
             <div class="sim-results" id="simResults"></div>
@@ -462,115 +515,118 @@
         </article>
       </section>
 
-      <!-- Visual Theme Studio Gallery (24 Themes) -->
-      <section class="card studio-gallery-card" id="themeStudioCard" data-panel="studio" aria-label="Theme Studio">
+      <!-- Curated 12-Theme Gallery -->
+      <section class="card" id="themeStudioCard" data-panel="studio">
         <div class="card-head">
           <div>
-            <span class="card-title">Theme Studio</span>
-            <span class="card-sub">24 handcrafted Professional, Luxury, Glass &amp; AMOLED editions</span>
+            <h2 class="card-title">Appearance</h2>
+            <p class="card-sub">12 calibrated themes designed for legibility</p>
           </div>
-          <div class="studio-mode-group">
-            <button type="button" class="ghost-btn btn-sm" id="studioLightBtn">☀ Light</button>
-            <button type="button" class="ghost-btn btn-sm" id="studioDarkBtn">☾ Dark</button>
+          <div class="mode-segment" role="group" aria-label="Color mode">
+            <button type="button" class="mode-seg-btn" id="studioLightBtn">Light</button>
+            <button type="button" class="mode-seg-btn" id="studioDarkBtn">Dark</button>
           </div>
         </div>
         <div id="themeGalleryGrid" class="theme-gallery-grid"></div>
       </section>
 
-      <!-- Production Settings, Personalization, Security & Backup -->
-      <section class="card settings-card" id="settingsCard" data-panel="studio" aria-label="Profile, Security and Data Management">
+      <!-- Settings & Security -->
+      <section class="card" id="settingsCard" data-panel="studio">
         <div class="card-head">
           <div>
-            <span class="card-title">Workspace, Security &amp; Data Vault</span>
-            <span class="card-sub">100% local &amp; private on your device</span>
+            <h2 class="card-title">Profile, security &amp; exports</h2>
+            <p class="card-sub">Stored locally — never leaves your device unless you export</p>
           </div>
         </div>
-        <div class="settings-grid">
+        <div class="grid-2 settings-inner">
           <div class="setting-box">
-            <h3 class="setting-title">Profile &amp; Quick Presets</h3>
+            <h3 class="setting-title">Profile &amp; quick presets</h3>
             <label class="field">
-              <span class="field-label" for="prefOwnerInput">Account Holder Name</span>
+              <span class="field-label" for="prefOwnerInput">Display name</span>
               <div class="inline-field-row">
-                <input type="text" id="prefOwnerInput" class="text-input" maxlength="48" placeholder="Prajwal A Kambar">
-                <button type="button" id="saveOwnerBtn" class="ghost-btn">Save</button>
+                <input type="text" id="prefOwnerInput" class="text-input" maxlength="48" placeholder="Your name">
+                <button type="button" id="saveOwnerBtn" class="ghost-btn btn-sm">Save</button>
               </div>
             </label>
             <label class="field">
-              <span class="field-label">Add Custom Quick-Add Chip</span>
+              <span class="field-label">New quick-add preset</span>
               <div class="inline-field-row">
-                <input type="text" id="newChipNote" class="text-input" maxlength="24" placeholder="e.g. Gym Shake">
-                <input type="number" id="newChipAmt" class="text-input chip-amt-input" min="0" step="0.01" placeholder="Amt">
+                <input type="text" id="newChipNote" class="text-input" maxlength="24" placeholder="Label (e.g. Metro)">
+                <input type="number" id="newChipAmt" class="text-input chip-amt-input" min="0" step="0.01" placeholder="Amount">
                 <select id="newChipCat" class="select"></select>
-                <button type="button" id="addCustomChipBtn" class="ghost-btn">＋ Chip</button>
+                <button type="button" id="addCustomChipBtn" class="ghost-btn btn-sm">Add</button>
               </div>
             </label>
           </div>
 
           <div class="setting-box">
-            <h3 class="setting-title">Privacy App Lock &amp; Reports</h3>
-            <p class="setting-desc" id="pinStatusText">Protect your financial dashboard with a 4-digit PIN &amp; Android Biometric unlock.</p>
+            <h3 class="setting-title">Passcode lock &amp; reports</h3>
+            <p class="setting-desc" id="pinStatusText">Protect this app with a 4-digit PIN and your device screen lock.</p>
             <div class="setting-btn-row">
-              <button type="button" id="setupPinBtn" class="ghost-btn">🔒 Set App Lock PIN</button>
-              <button type="button" id="lockNowBtn" class="ghost-btn" hidden>Lock Now</button>
-              <button type="button" id="removePinBtn" class="ghost-btn danger" hidden>Disable Lock</button>
+              <button type="button" id="setupPinBtn" class="ghost-btn btn-sm">Set PIN</button>
+              <button type="button" id="lockNowBtn" class="ghost-btn btn-sm" hidden>Lock now</button>
+              <button type="button" id="removePinBtn" class="ghost-btn btn-sm danger" hidden>Remove PIN</button>
             </div>
-            <div class="setting-btn-row" style="margin-top:10px">
-              <button type="button" id="printStatementBtn" class="primary-btn btn-sm">⎙ Export PDF Statement</button>
-              <button type="button" id="shareBackupBtn" class="ghost-btn btn-sm">↗ Share Full Backup</button>
+            <div class="setting-btn-row setting-btn-row-spaced">
+              <button type="button" id="printStatementBtn" class="primary-btn btn-sm">Monthly PDF statement</button>
+              <button type="button" id="shareBackupBtn" class="ghost-btn btn-sm">Share backup</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== PANEL: LEDGER (also shown on Overview) ==================== -->
+      <!-- ================================================================ -->
+      <!-- 5. TRANSACTIONS LEDGER (Overview shows compact; Ledger shows all) -->
+      <!-- ================================================================ -->
       <section class="card list-card" data-panel="overview ledger">
         <div class="card-head list-head">
           <div>
-            <span class="card-title">Transactions</span>
-            <span class="card-sub" id="listSub">This month</span>
+            <h2 class="card-title">Transactions</h2>
+            <p class="card-sub" id="listSub">This month</p>
           </div>
           <div class="list-export-actions">
-            <button id="exportBtn" class="ghost-btn btn-sm" title="Export JSON backup">JSON</button>
-            <button id="exportCsvBtn" class="ghost-btn btn-sm" title="Export spreadsheet CSV">CSV</button>
-            <button id="shareCsvBtn" class="ghost-btn btn-sm" title="Share CSV report">Share</button>
-            <button id="importBtn" class="ghost-btn btn-sm">Import</button>
+            <button type="button" id="exportBtn" class="ghost-btn btn-xs">JSON</button>
+            <button type="button" id="exportCsvBtn" class="ghost-btn btn-xs">CSV</button>
+            <button type="button" id="shareCsvBtn" class="ghost-btn btn-xs">Share</button>
+            <button type="button" id="importBtn" class="ghost-btn btn-xs">Import</button>
             <input type="file" id="importFile" accept="application/json,.json,.csv,text/csv" class="visually-hidden" aria-hidden="true" tabindex="-1">
-            <button id="clearBtn" class="ghost-btn btn-sm danger" title="Delete all records">Clear all</button>
+            <button type="button" id="clearBtn" class="ghost-btn btn-xs danger">Clear</button>
           </div>
         </div>
 
         <div class="tx-toolbar" id="txToolbar" hidden>
           <label class="visually-hidden" for="txSearch">Search transactions</label>
-          <input type="search" id="txSearch" class="text-input tx-search" placeholder="Search notes, categories, tags, or amounts…">
+          <input type="search" id="txSearch" class="text-input tx-search" placeholder="Search notes, categories, or amounts…">
           <label class="visually-hidden" for="txCatFilter">Filter by category</label>
           <select id="txCatFilter" class="select tx-filter" aria-label="Filter by category">
             <option value="">All categories</option>
           </select>
           <label class="visually-hidden" for="txTypeFilter">Filter by type</label>
           <select id="txTypeFilter" class="select tx-filter" aria-label="Filter by type">
-            <option value="">All types</option>
-            <option value="expense">Expenses only</option>
-            <option value="income">Income only</option>
-            <option value="Need">Needs only</option>
-            <option value="Want">Wants only</option>
+            <option value="">All entries</option>
+            <option value="expense">Expenses</option>
+            <option value="income">Income</option>
+            <option value="Need">Needs</option>
+            <option value="Want">Wants</option>
           </select>
           <label class="visually-hidden" for="txSortOrder">Sort transactions</label>
           <select id="txSortOrder" class="select tx-filter" aria-label="Sort transactions">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="highest">Highest amount</option>
-            <option value="lowest">Lowest amount</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="highest">Highest</option>
+            <option value="lowest">Lowest</option>
           </select>
-          <button type="button" id="clearFilterBtn" class="ghost-btn clear-filter-btn" hidden>Clear filters</button>
+          <button type="button" id="clearFilterBtn" class="ghost-btn btn-xs" hidden>Reset</button>
           <span class="tx-summary" id="txFilterSummary"></span>
         </div>
 
         <div class="empty-list" id="emptyList" hidden>
-          <p class="empty-title">No expenses in this month</p>
-          <p class="empty-sub">Add your first expense — the dashboard fills in instantly.</p>
+          <img src="assets/empty-ledger.jpg" alt="" class="empty-img" loading="lazy" decoding="async">
+          <p class="empty-title">No transactions yet</p>
+          <p class="empty-sub">Record your first entry, or load sample data to explore the dashboard.</p>
           <div class="empty-actions">
-            <button id="emptyAdd" class="primary-btn">＋ Add expense</button>
-            <button id="sampleBtn" class="ghost-btn">Try sample data</button>
+            <button type="button" id="emptyAdd" class="primary-btn">Add transaction</button>
+            <button type="button" id="sampleBtn" class="ghost-btn">Load sample data</button>
           </div>
         </div>
 
@@ -592,37 +648,40 @@
     </main>
 
     <footer class="footer">
-      <p>SpendTrack v1.1.0 · Personalized for <strong id="ownerFooterName">Prajwal A Kambar</strong> · Private On-Device Vault</p>
+      <p>SpendTrack v1.2.0 · <strong id="ownerFooterName">Prajwal A Kambar</strong> · All data stored locally on this device</p>
     </footer>
 
-    <!-- Mobile / Compact Floating Action Button & Bottom Tab Navigation -->
-    <button type="button" id="fabAddBtn" class="fab-add" aria-label="Add transaction">＋</button>
+    <!-- Mobile FAB -->
+    <button type="button" id="fabAddBtn" class="fab-add" aria-label="Add transaction">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
 
-    <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation">
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navigation">
       <button type="button" class="bnav-item is-active" data-tab="overview">
-        <span class="bnav-ico" aria-hidden="true">◈</span>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
         <span class="bnav-lbl">Home</span>
       </button>
       <button type="button" class="bnav-item" data-tab="analytics">
-        <span class="bnav-ico" aria-hidden="true">▤</span>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>
         <span class="bnav-lbl">Analytics</span>
       </button>
       <button type="button" class="bnav-item" data-tab="ledger">
-        <span class="bnav-ico" aria-hidden="true">☰</span>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         <span class="bnav-lbl">Ledger</span>
       </button>
       <button type="button" class="bnav-item" data-tab="goals">
-        <span class="bnav-ico" aria-hidden="true">◎</span>
-        <span class="bnav-lbl">Goals</span>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>
+        <span class="bnav-lbl">Plans</span>
       </button>
       <button type="button" class="bnav-item" data-tab="studio">
-        <span class="bnav-ico" aria-hidden="true">✦</span>
-        <span class="bnav-lbl">Advisor</span>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="bnav-lbl">More</span>
       </button>
     </nav>
   </div>
 
-  <!-- Add / Edit Expense & Income Dialog (with Smart Math Calculator) -->
+  <!-- Add / Edit Dialog -->
   <dialog id="addDialog" class="dialog">
     <form method="dialog" id="expenseForm">
       <div class="dialog-header-row">
@@ -634,16 +693,15 @@
       </div>
 
       <label class="field">
-        <span class="field-label">Amount <span class="opt">(supports math like 240+85 or 900/3)</span></span>
+        <span class="field-label">Amount</span>
         <div class="amount-row">
           <span class="amount-prefix" id="amountPrefix" aria-hidden="true">₹</span>
-          <input type="text" id="fAmountExpr" class="amount-input" inputmode="decimal" placeholder="0.00" autocomplete="off" hidden>
           <input type="number" id="fAmount" class="amount-input" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required>
-          <button type="button" id="toggleCalcBtn" class="calc-toggle-btn" title="Quick Math Split / Calculator">÷×</button>
+          <button type="button" id="toggleCalcBtn" class="calc-toggle-btn" title="Split or calculate">Calc</button>
         </div>
         <div id="calcBar" class="calc-bar" hidden>
-          <input type="text" id="calcExprInput" class="text-input calc-expr" placeholder="Type e.g. 450 + 120 * 2 or 1200 / 4">
-          <button type="button" id="applyCalcBtn" class="ghost-btn btn-sm">Apply</button>
+          <input type="text" id="calcExprInput" class="text-input calc-expr" placeholder="e.g. 450 + 120 * 2 or 1200 / 3">
+          <button type="button" id="applyCalcBtn" class="ghost-btn btn-xs">Apply</button>
         </div>
       </label>
 
@@ -652,7 +710,6 @@
           <span class="field-label" for="fCategory">Category</span>
           <select id="fCategory" class="select wide" required></select>
         </label>
-
         <label class="field">
           <span class="field-label" for="fDate">Date</span>
           <input type="date" id="fDate" class="select wide" required>
@@ -661,30 +718,29 @@
 
       <div class="form-row-2" id="expenseMetaRow">
         <label class="field">
-          <span class="field-label" for="fPayMethod">Payment Method</span>
+          <span class="field-label" for="fPayMethod">Payment method</span>
           <select id="fPayMethod" class="select wide">
             <option value="UPI">UPI / Instant</option>
-            <option value="Card">Credit / Debit Card</option>
+            <option value="Card">Credit / Debit card</option>
             <option value="Cash">Cash</option>
-            <option value="Bank">Bank Transfer</option>
-            <option value="Wallet">Digital Wallet</option>
+            <option value="Bank">Bank transfer</option>
+            <option value="Wallet">Wallet</option>
           </select>
         </label>
-
         <label class="field">
-          <span class="field-label" for="fIntent">50/30/20 Classification</span>
+          <span class="field-label" for="fIntent">Classification</span>
           <select id="fIntent" class="select wide">
-            <option value="auto">Auto-detect (Smart)</option>
+            <option value="auto">Automatic</option>
             <option value="Need">Essential (Need)</option>
             <option value="Want">Discretionary (Want)</option>
-            <option value="Savings">Investment / Savings</option>
+            <option value="Savings">Savings / Investment</option>
           </select>
         </label>
       </div>
 
       <label class="field">
-        <span class="field-label" for="fNote">Note &amp; #tags <span class="opt">(optional)</span></span>
-        <input type="text" id="fNote" class="text-input" maxlength="90" placeholder="e.g. Lunch with friends #work">
+        <span class="field-label" for="fNote">Note <span class="opt">(optional)</span></span>
+        <input type="text" id="fNote" class="text-input" maxlength="90" placeholder="e.g. Lunch with team">
         <span class="field-hint" id="catSuggest" hidden></span>
       </label>
 
@@ -701,32 +757,29 @@
   <dialog id="budgetDialog" class="dialog">
     <form method="dialog" id="budgetForm">
       <h2>Monthly budget</h2>
-      <p class="dialog-sub">Set a target to unlock pace tracking and daily safe-to-spend.</p>
-
+      <p class="dialog-sub">Set a monthly spending limit to track remaining funds and daily pace.</p>
       <label class="field">
         <span class="field-label" for="bAmount">Monthly limit</span>
         <div class="amount-row">
           <span class="amount-prefix" id="budgetPrefix" aria-hidden="true">₹</span>
-          <input type="number" id="bAmount" class="amount-input" inputmode="decimal" min="0" step="1" placeholder="500">
+          <input type="number" id="bAmount" class="amount-input" inputmode="decimal" min="0" step="1" placeholder="15000">
         </div>
         <button type="button" class="field-hint-btn" id="budgetSuggestHint" hidden></button>
       </label>
-
       <p class="form-error" id="budgetError" hidden></p>
-
       <div class="dialog-actions">
         <button type="button" id="budgetClearBtn" class="ghost-btn danger">Remove</button>
         <button type="button" id="budgetCancelBtn" class="ghost-btn">Cancel</button>
-        <button type="submit" id="budgetSaveBtn" class="primary-btn">Save budget</button>
+        <button type="submit" id="budgetSaveBtn" class="primary-btn">Save</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Category Sub-Budgets Dialog -->
+  <!-- Category Caps Dialog -->
   <dialog id="catBudgetDialog" class="dialog">
     <form method="dialog" id="catBudgetForm">
-      <h2>Category guardrails</h2>
-      <p class="dialog-sub">Set optional monthly caps per category (leave blank or 0 for no cap).</p>
+      <h2>Category caps</h2>
+      <p class="dialog-sub">Optional monthly limits per category. Leave blank for no limit.</p>
       <div id="catBudgetInputs" class="cat-budget-inputs"></div>
       <div class="dialog-actions">
         <button type="button" id="catBudgetCancelBtn" class="ghost-btn">Cancel</button>
@@ -738,10 +791,10 @@
   <!-- Savings Goal Dialog -->
   <dialog id="goalDialog" class="dialog">
     <form method="dialog" id="goalForm">
-      <h2 id="goalDialogTitle">New savings goal</h2>
+      <h2>New savings goal</h2>
       <label class="field">
         <span class="field-label" for="gName">Goal name</span>
-        <input type="text" id="gName" class="text-input" maxlength="40" placeholder="e.g. Emergency Fund or MacBook" required>
+        <input type="text" id="gName" class="text-input" maxlength="40" placeholder="e.g. Emergency fund" required>
       </label>
       <div class="form-row-2">
         <label class="field">
@@ -764,21 +817,21 @@
     </form>
   </dialog>
 
-  <!-- Recurring Subscription Dialog -->
+  <!-- Recurring Bill Dialog -->
   <dialog id="recurringDialog" class="dialog">
     <form method="dialog" id="recurringForm">
-      <h2>Add recurring bill / subscription</h2>
+      <h2>Add recurring bill</h2>
       <label class="field">
-        <span class="field-label" for="rName">Service or bill name</span>
-        <input type="text" id="rName" class="text-input" maxlength="40" placeholder="e.g. Netflix, Wi-Fi, Rent, Gym" required>
+        <span class="field-label" for="rName">Name</span>
+        <input type="text" id="rName" class="text-input" maxlength="40" placeholder="e.g. Fiber internet, Rent" required>
       </label>
       <div class="form-row-2">
         <label class="field">
           <span class="field-label" for="rAmount">Amount</span>
-          <input type="number" id="rAmount" class="text-input" min="0.01" step="0.01" placeholder="499" required>
+          <input type="number" id="rAmount" class="text-input" min="0.01" step="0.01" placeholder="999" required>
         </label>
         <label class="field">
-          <span class="field-label" for="rDueDay">Due day of month (1–31)</span>
+          <span class="field-label" for="rDueDay">Due day (1–31)</span>
           <input type="number" id="rDueDay" class="text-input" min="1" max="31" step="1" value="1" required>
         </label>
       </div>
@@ -791,13 +844,13 @@
           <span class="field-label" for="rCycle">Billing cycle</span>
           <select id="rCycle" class="select wide">
             <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly (÷12 monthly eq.)</option>
+            <option value="yearly">Yearly</option>
           </select>
         </label>
       </div>
       <div class="dialog-actions">
         <button type="button" id="recurringCancelBtn" class="ghost-btn">Cancel</button>
-        <button type="submit" class="primary-btn">Save subscription</button>
+        <button type="submit" class="primary-btn">Save bill</button>
       </div>
     </form>
   </dialog>
@@ -805,23 +858,21 @@
   <!-- PIN Setup Dialog -->
   <dialog id="pinSetupDialog" class="dialog">
     <form method="dialog" id="pinSetupForm">
-      <h2>Set 4-Digit App Lock PIN</h2>
-      <p class="dialog-sub">Your PIN stays locally on this device. Biometric unlock is also supported on Android.</p>
+      <h2>Set passcode</h2>
+      <p class="dialog-sub">Stored locally on this device. You can also unlock using your Android screen lock.</p>
       <label class="field">
-        <span class="field-label" for="newPinInput">4-Digit PIN</span>
+        <span class="field-label" for="newPinInput">4-digit PIN</span>
         <input type="password" id="newPinInput" class="text-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
       </label>
       <p class="form-error" id="pinSetupError" hidden></p>
       <div class="dialog-actions">
         <button type="button" id="pinSetupCancelBtn" class="ghost-btn">Cancel</button>
-        <button type="submit" class="primary-btn">Enable Lock</button>
+        <button type="submit" class="primary-btn">Enable lock</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Chart tooltip -->
   <div id="tooltip" class="tooltip" hidden role="tooltip"></div>
-
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="app.js"></script>

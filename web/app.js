@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SpendTrack v1.1.0 — Personal Finance & Analytics Engine
+   SpendTrack v1.2.0 — Personal Finance & Analytics Engine
    Pure on-device client logic (Web + Native Android Kotlin WebView Bridge).
    All user strings are rendered via textContent (never untrusted innerHTML).
    ========================================================================== */
@@ -195,52 +195,99 @@ function greetingForNow() {
 
 /* ---------------------------------------------------------------- categories */
 const CATEGORIES = [
-  { name: 'Food',              swatch: 'var(--series-1)', hex: '#257de0' },
-  { name: 'Transport',         swatch: 'var(--series-2)', hex: '#f47230' },
-  { name: 'Shopping',          swatch: 'var(--series-3)', hex: '#00b894' },
-  { name: 'Bills & Utilities', swatch: 'var(--series-4)', hex: '#f2a600' },
-  { name: 'Entertainment',     swatch: 'var(--series-5)', hex: '#ee7fac' },
-  { name: 'Health',            swatch: 'var(--series-6)', hex: '#008a17' },
-  { name: 'Education',         swatch: 'var(--series-7)', hex: '#6a4ce2' },
-  { name: 'Other',             swatch: 'var(--series-8)', hex: '#ec4647' },
+  { name: 'Food',              swatch: 'var(--series-1)', hex: '#2563eb' },
+  { name: 'Transport',         swatch: 'var(--series-2)', hex: '#d97706' },
+  { name: 'Shopping',          swatch: 'var(--series-3)', hex: '#0d9488' },
+  { name: 'Bills & Utilities', swatch: 'var(--series-4)', hex: '#7c3aed' },
+  { name: 'Entertainment',     swatch: 'var(--series-5)', hex: '#db2777' },
+  { name: 'Health',            swatch: 'var(--series-6)', hex: '#16a34a' },
+  { name: 'Education',         swatch: 'var(--series-7)', hex: '#4f46e5' },
+  { name: 'Other',             swatch: 'var(--series-8)', hex: '#dc2626' },
 ];
 const categoryIndex = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
 
-/* ------------------------------------------------------- 24 themes metadata */
+/* ------------------------------------------------------- 12 curated themes */
 const THEME_CATALOG = [
-  /* Professional & Executive */
-  { id: 'executive',     name: 'Executive Slate',      tier: 'Professional', desc: 'Wall Street cobalt & slate',     bgL: '#f1f5f9', bgD: '#090d16', c1: '#1d4ed8', c2: '#0f172a', c3: '#10b981' },
-  { id: 'classic',       name: 'Clean Minimal',        tier: 'Professional', desc: 'Crisp studio neutral balance',   bgL: '#f9f9f9', bgD: '#0b0b0b', c1: '#257de0', c2: '#191919', c3: '#00b894' },
-  { id: 'swiss',         name: 'Swiss Editorial',      tier: 'Professional', desc: 'Zurich broadsheet & vermilion',  bgL: '#f3f0e8', bgD: '#0d0d0c', c1: '#d92d20', c2: '#111111', c3: '#f5f3ed' },
-  { id: 'nordic',        name: 'Nordic Frost',         tier: 'Professional', desc: 'Arctic mist & fjord steel',      bgL: '#edf2f7', bgD: '#191d24', c1: '#3b6e8c', c2: '#88c0d0', c3: '#a3be8c' },
-  { id: 'banker',        name: 'Emerald Private Bank', tier: 'Professional', desc: 'Mayfair green & heritage brass', bgL: '#f2f4ef', bgD: '#040e0a', c1: '#064e3b', c2: '#d4af37', c3: '#10b981' },
-  { id: 'graphite',      name: 'Graphite Pro',         tier: 'Professional', desc: 'Carbon zinc & surgical indigo',  bgL: '#f4f4f5', bgD: '#09090b', c1: '#4f46e5', c2: '#27272a', c3: '#818cf8' },
-  /* Luxury & Premium */
-  { id: 'obsidian',      name: 'Obsidian Luxe 24K',    tier: 'Luxury',       desc: 'Brushed onyx & 24K gold',        bgL: '#050507', bgD: '#050507', c1: '#d4af37', c2: '#f7e28b', c3: '#141418', locked: '24K Luxe' },
-  { id: 'titanium',      name: 'Titanium Ultra',       tier: 'Luxury',       desc: 'Aerospace brushed Grade-5',      bgL: '#e6e9ef', bgD: '#101318', c1: '#0284c7', c2: '#94a3b8', c3: '#38bdf8' },
-  { id: 'monaco',        name: 'Monaco Yacht',         tier: 'Luxury',       desc: 'Riviera navy & regatta gold',    bgL: '#eef3f9', bgD: '#061220', c1: '#102a43', c2: '#eab308', c3: '#38bdf8' },
-  { id: 'velvet',        name: 'Royal Velvet',         tier: 'Luxury',       desc: 'Imperial plum & rose satin',     bgL: '#0c0516', bgD: '#0c0516', c1: '#f472b6', c2: '#c084fc', c3: '#2b1647', locked: 'Luxury' },
-  { id: 'espresso',      name: 'Espresso Leather',     tier: 'Luxury',       desc: 'Italian saddle & crema bronze',  bgL: '#f5ede3', bgD: '#100a07', c1: '#9a3412', c2: '#e09f5a', c3: '#5c4335' },
-  { id: 'solar',         name: 'Solar Gold',           tier: 'Luxury',       desc: 'Warm bullion & ivory glow',      bgL: '#f7f1e3', bgD: '#080603', c1: '#f5c14b', c2: '#9a6700', c3: '#1f1709' },
-  { id: 'amethyst',      name: 'Sapphire Crystal',     tier: 'Luxury',       desc: 'Midnight jewel refraction',      bgL: '#030917', bgD: '#030917', c1: '#60a5fa', c2: '#38bdf8', c3: '#1e3a8a', locked: 'Crystal' },
-  /* Spatial, Glass & Organic */
-  { id: 'liquid',        name: 'Liquid iOS Glass',     tier: 'Spatial',      desc: 'Refractive frosted glass orbs',  bgL: '#eef3fb', bgD: '#050814', c1: '#007aff', c2: '#a882ff', c3: '#40d6c6' },
-  { id: 'expressive',    name: 'M3 Expressive',        tier: 'Spatial',      desc: 'Material You tonal surfaces',    bgL: '#f7f2fa', bgD: '#141218', c1: '#6750a4', c2: '#d0bcff', c3: '#81c995' },
-  { id: 'sakura',        name: 'Sakura Glass',         tier: 'Spatial',      desc: 'Cherry blossom frosted petals',  bgL: '#fdf3f6', bgD: '#140910', c1: '#d6336c', c2: '#ff9ebb', c3: '#53d69c' },
-  { id: 'ocean',         name: 'Deep Ocean',           tier: 'Spatial',      desc: 'Bioluminescent marine glass',    bgL: '#eaf5f7', bgD: '#041019', c1: '#0e7490', c2: '#22d3ee', c3: '#2dd4bf' },
-  { id: 'matcha',        name: 'Matcha Paper',         tier: 'Spatial',      desc: 'Kyoto botanical editorial serif', bgL: '#f3f1e7', bgD: '#0f1510', c1: '#3d6f45', c2: '#82c48c', c3: '#e3e1d3' },
-  /* Signature AMOLED & Neon */
-  { id: 'intergalactic', name: 'Intergalactic',        tier: 'Signature',    desc: 'Deep cosmos nebula & starfield', bgL: '#02030a', bgD: '#02030a', c1: '#8b7aff', c2: '#4fd8ff', c3: '#f472b6', locked: 'Cosmos' },
-  { id: 'blackhole',     name: 'Black Hole',           tier: 'Signature',    desc: 'True AMOLED accretion horizon',  bgL: '#000000', bgD: '#000000', c1: '#ff8a1f', c2: '#ffb566', c3: '#000000', locked: 'AMOLED' },
-  { id: 'aurora',        name: 'Aurora Borealis',      tier: 'Signature',    desc: 'True AMOLED polar ribbons',      bgL: '#000000', bgD: '#000000', c1: '#22e3b6', c2: '#22d3ee', c3: '#8b5cf6', locked: 'AMOLED' },
-  { id: 'synthwave',     name: 'Synthwave',            tier: 'Signature',    desc: 'Outrun sunset & neon horizon',   bgL: '#0b0318', bgD: '#0b0318', c1: '#ff2e97', c2: '#00f0ff', c3: '#ffe066', locked: 'Neon' },
-  { id: 'cyberpunk',     name: 'Cyberpunk',            tier: 'Signature',    desc: 'High-voltage yellow & cyan HUD', bgL: '#06090f', bgD: '#06090f', c1: '#fcee0a', c2: '#00e5ff', c3: '#ff2a6d', locked: 'Cyber' },
-  { id: 'pixel',         name: 'Pixel 8-Bit',          tier: 'Signature',    desc: 'Chunky tactile retro arcade',    bgL: '#fdf6e3', bgD: '#0f1110', c1: '#14803f', c2: '#57e389', c3: '#1a1a1a' },
+  /* Core & Editorial */
+  { id: 'mercury',   name: 'Mercury',       tier: 'Core',      desc: 'Crisp slate & cobalt blue',      bgL: '#f4f5f7', bgD: '#0b0d11', c1: '#1d4ed8', c2: '#111827', c3: '#047857' },
+  { id: 'editorial', name: 'Editorial',     tier: 'Editorial', desc: 'Warm ivory serif & terracotta',  bgL: '#f6f2ea', bgD: '#12100e', c1: '#9a3412', c2: '#1c1917', c3: '#166534' },
+  { id: 'swiss',     name: 'Swiss Ledger',  tier: 'Minimal',   desc: 'Stark grid & signal crimson',    bgL: '#f5f5f4', bgD: '#0c0c0c', c1: '#c81e1e', c2: '#0a0a0a', c3: '#404040' },
+  { id: 'graphite',  name: 'Graphite',      tier: 'Pro',       desc: 'Monochrome carbon & indigo',     bgL: '#f4f4f5', bgD: '#09090b', c1: '#4338ca', c2: '#18181b', c3: '#818cf8' },
+  { id: 'nordic',    name: 'Nordic Mist',   tier: 'Calm',      desc: 'Cool stone & steel fjord blue',  bgL: '#edf1f4', bgD: '#131820', c1: '#2c5e72', c2: '#79b4c9', c3: '#465364' },
+  /* Heritage & Craft */
+  { id: 'banker',    name: 'Private Bank',  tier: 'Heritage',  desc: 'Forest green & antique brass',   bgL: '#f3f2ed', bgD: '#08120e', c1: '#065f46', c2: '#b48a3e', c3: '#10241b' },
+  { id: 'titanium',  name: 'Titanium',      tier: 'Hardware',  desc: 'Brushed silver & clean blue',    bgL: '#e9ecf0', bgD: '#0f1216', c1: '#0369a1', c2: '#5b6575', c3: '#38bdf8' },
+  { id: 'espresso',  name: 'Espresso',      tier: 'Craft',     desc: 'Saddle amber & oat linen',       bgL: '#f3ece3', bgD: '#130e0b', c1: '#8f471a', c2: '#d99b66', c3: '#231812' },
+  { id: 'ocean',     name: 'Oceanic Slate', tier: 'Calm',      desc: 'Coastal mist & deep teal',       bgL: '#edf3f5', bgD: '#071318', c1: '#0f766e', c2: '#2dd4bf', c3: '#0e222a' },
+  { id: 'matcha',    name: 'Kyoto Matcha',  tier: 'Botanical', desc: 'Washi paper & muted pine',       bgL: '#f1f0e8', bgD: '#101511', c1: '#345e3b', c2: '#86b88d', c3: '#1e2920' },
+  /* Dark Editions */
+  { id: 'obsidian',  name: 'Obsidian Gold', tier: 'Dark',      desc: 'Matte charcoal & champagne',     bgL: '#0b0b0d', bgD: '#0b0b0d', c1: '#d4af5a', c2: '#2a2722', c3: '#f5f2eb', locked: 'Dark' },
+  { id: 'amoled',    name: 'AMOLED Pure',   tier: 'AMOLED',    desc: 'True black high-contrast UI',    bgL: '#000000', bgD: '#000000', c1: '#38bdf8', c2: '#16161b', c3: '#f4f4f6', locked: 'AMOLED' },
 ];
+
+const LEGACY_THEME_MAP = {
+  classic: 'mercury', executive: 'mercury', liquid: 'nordic',
+  expressive: 'editorial', sakura: 'editorial',
+  pixel: 'swiss', monaco: 'banker',
+  solar: 'obsidian', velvet: 'obsidian', amethyst: 'ocean',
+  intergalactic: 'amoled', blackhole: 'amoled', aurora: 'amoled', synthwave: 'amoled', cyberpunk: 'amoled',
+};
 
 const VALID_FLAVORS = THEME_CATALOG.map(t => t.id);
 const LOCKED_DARK_THEMES = Object.fromEntries(THEME_CATALOG.filter(t => t.locked).map(t => [t.id, t.locked]));
 const THEME_BY_ID = Object.fromEntries(THEME_CATALOG.map(t => [t.id, t]));
+
+function normalizeFlavor(id) {
+  if (VALID_FLAVORS.includes(id)) return id;
+  if (id && LEGACY_THEME_MAP[id]) return LEGACY_THEME_MAP[id];
+  return 'mercury';
+}
+
+/* Crisp 1.5px Lucide-style SVG helper (replaces emojis across the app) */
+function makeSvgIcon(pathD, size = 14) {
+  if (typeof document.createElementNS !== 'function') return null;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const paths = Array.isArray(pathD) ? pathD : [pathD];
+  for (const d of paths) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', d);
+    svg.appendChild(p);
+  }
+  return svg;
+}
+
+const ICONS = {
+  coffee: ['M17 8h1a4 4 0 1 1 0 8h-1', 'M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z', 'M6 2v3M10 2v3M14 2v3'],
+  meal: ['M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2', 'M7 2v20', 'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'],
+  transit: ['M5 17h14v-5l-2-5H7l-2 5v5Z', 'M7 17v2m10-2v2', 'M5 12h14'],
+  groceries: ['M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z', 'M3 6h18', 'M16 10a4 4 0 0 1-8 0'],
+  utility: ['M13 2 3 14h9l-1 8 10-12h-9l1-8Z'],
+  custom: ['M12 5v14M5 12h14'],
+  edit: ['M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'],
+  trash: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
+  sun: ['M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41'],
+  moon: ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z'],
+  lock: ['M7 11V7a5 5 0 0 1 10 0v4', 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z'],
+};
+
+function isHexLight(hex) {
+  const clean = String(hex || '').replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (r * 0.299 + g * 0.587 + b * 0.114) > 150;
+}
 
 /* ------------------------------------------------------------------ storage */
 const EXPENSE_KEY   = 'spendtrack.expenses.v1';
@@ -298,7 +345,7 @@ function toast(message, undo) {
 
 let prefs = {
   currency: 'USD',
-  flavor: 'classic',
+  flavor: 'mercury',
   mode: null,
   budget: 0,
   ownerName: DEFAULT_OWNER_NAME,
@@ -310,11 +357,12 @@ let prefs = {
 try {
   const stored = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
   if (stored && typeof stored.theme === 'string' && stored.flavor === undefined) {
-    stored.flavor = 'classic';
+    stored.flavor = 'mercury';
     stored.mode = stored.theme;
     delete stored.theme;
   }
   prefs = Object.assign(prefs, stored);
+  prefs.flavor = normalizeFlavor(prefs.flavor);
   if (!prefs.catBudgets || typeof prefs.catBudgets !== 'object') prefs.catBudgets = {};
   if (!Array.isArray(prefs.customChips)) prefs.customChips = [];
   if (!prefs.ownerName || typeof prefs.ownerName !== 'string') prefs.ownerName = DEFAULT_OWNER_NAME;
@@ -429,6 +477,10 @@ function VALID_TAB(t) {
 const $ = id => document.getElementById(id);
 const els = {
   appShell: $('appShell'),
+  mainWorkspace: $('mainWorkspace'),
+  overviewMixBody: $('overviewMixBody'),
+  overviewMixSub: $('overviewMixSub'),
+  viewFullAnalyticsBtn: $('viewFullAnalyticsBtn'),
   prevMonth: $('prevMonth'), nextMonth: $('nextMonth'), todayBtn: $('todayBtn'),
   monthLabel: $('monthLabel'),
   currency: $('currency'), themeSelect: $('themeSelect'), themeToggle: $('themeToggle'),
@@ -564,6 +616,15 @@ function switchTab(tab) {
   prefs.activeTab = tab;
   savePrefs();
   if (els.appShell) els.appShell.setAttribute('data-active-tab', tab);
+
+  if (els.mainWorkspace && els.mainWorkspace.classList) {
+    els.mainWorkspace.classList.remove('is-entering');
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => els.mainWorkspace.classList.add('is-entering'));
+    } else {
+      els.mainWorkspace.classList.add('is-entering');
+    }
+  }
 
   const syncBtns = (root, cls) => {
     if (!root || !root.querySelectorAll) return;
@@ -757,7 +818,7 @@ function renderBudget(monthTotal, mIdx) {
     statusTxt = 'Watch pace';
   }
   els.budgetFill.className = 'budget-fill is-' + tone;
-  els.budgetStatus.className = 'budget-pill is-' + tone;
+  els.budgetStatus.className = 'status-pill is-' + tone;
   els.budgetStatus.textContent = statusTxt;
 
   if (isCurr) {
@@ -893,7 +954,7 @@ function computeInsights(mIdx, monthTotal) {
         detail = `On pace for ${moneyFmt.fmt(projected)} — closely matching ${monthName(prevIdx)}.`;
       }
     }
-    insights.push({ tone, title: 'Smart velocity forecast', detail });
+    insights.push({ tone, title: 'Projected month-end', detail });
   }
 
   /* 2. Category cap alerts or overall budget pace */
@@ -977,7 +1038,7 @@ function computeInsights(mIdx, monthTotal) {
     if (els.streakBadge) {
       if (streak >= 2 && isCurr) {
         els.streakBadge.hidden = false;
-        els.streakBadge.textContent = `🔥 ${streak}-day no-spend streak`;
+        els.streakBadge.textContent = `${streak}-day no-spend streak`;
       } else {
         els.streakBadge.hidden = true;
       }
@@ -1062,7 +1123,7 @@ function renderInsights(monthTotal, mIdx) {
   if (els.healthScorePill) {
     if (hs) {
       els.healthScorePill.hidden = false;
-      els.healthScorePill.className = 'health-pill is-' + hs.tone;
+      els.healthScorePill.className = 'status-pill is-' + hs.tone;
       els.healthScorePill.textContent = `Score ${hs.score}/100 · ${hs.label}`;
       els.healthScorePill.setAttribute('title', hs.reason);
       els.healthScorePill.setAttribute('aria-label', `Financial health score ${hs.score} out of 100, ${hs.label}: ${hs.reason}`);
@@ -1103,22 +1164,20 @@ function renderInsights(monthTotal, mIdx) {
     const card = document.createElement('div');
     card.className = 'insight-item is-' + ins.tone;
 
-    const head = document.createElement('div');
-    head.className = 'insight-head';
     const dot = document.createElement('span');
     dot.className = 'insight-dot is-' + ins.tone;
-    const title = document.createElement('span');
+    const body = document.createElement('div');
+    const title = document.createElement('p');
     title.className = 'insight-title';
     title.textContent = ins.title;
-    head.appendChild(dot);
-    head.appendChild(title);
-
     const detail = document.createElement('p');
     detail.className = 'insight-detail';
     detail.textContent = ins.detail;
+    body.appendChild(title);
+    body.appendChild(detail);
 
-    card.appendChild(head);
-    card.appendChild(detail);
+    card.appendChild(dot);
+    card.appendChild(body);
     els.insightsGrid.appendChild(card);
   }
 }
@@ -1254,7 +1313,7 @@ function renderStats(mIdx) {
     txSpan.style.color = 'var(--ink-3)';
     txSpan.textContent = 'same as last month’s pace';
   } else {
-    txSpan.textContent = `${arrow(dTx)} ${Math.abs(dTx)} vs same point last month`;
+    txSpan.textContent = `${arrow(dTx)} ${Math.abs(dTx)} ${dTx > 0 ? 'more' : 'fewer'} entries vs last month`;
   }
   els.statTxDelta.appendChild(txSpan);
 
@@ -1280,7 +1339,7 @@ function renderStats(mIdx) {
     els.statForecast.textContent = list.length || unpaidBills > 0 ? moneyFmt.fmt(projected) : '—';
     if (els.statForecastHint) {
       els.statForecastHint.textContent = mIdx === nowMonthIndex()
-        ? (unpaidBills > 0 ? `Includes ${moneyFmt.fmt(unpaidBills)} due bills` : 'Blended 5-day velocity')
+        ? (unpaidBills > 0 ? `Includes ${moneyFmt.fmt(unpaidBills)} due bills` : 'Based on recent daily spend')
         : 'Completed month total';
     }
   }
@@ -1399,7 +1458,7 @@ function renderDonut(rows, monthTotal) {
     circle.setAttribute('cy', '60');
     circle.setAttribute('r', String(r));
     circle.setAttribute('fill', 'none');
-    circle.setAttribute('stroke', cat.hex);
+    circle.setAttribute('stroke', `var(--series-${(item.i % 8) + 1})`);
     circle.setAttribute('stroke-width', '15');
     circle.setAttribute('stroke-dasharray', `${Math.max(1, seg - 1.5)} ${circ}`);
     circle.setAttribute('stroke-dashoffset', String(-offset));
@@ -1668,6 +1727,62 @@ function renderDailyStrip(mIdx) {
   els.daySub.textContent = `${monthWords(mIdx)} · up to day ${lastDom} · ${peakSub}`;
 }
 
+function renderOverviewMix(mIdx) {
+  if (!els.overviewMixBody) return;
+  const totals = categoryTotals(mIdx);
+  const monthTotal = sum(mIdx);
+  const rows = totals
+    .map((v, i) => ({ v, i }))
+    .filter(r => r.v > 0)
+    .sort((a, b) => b.v - a.v)
+    .slice(0, 5);
+
+  els.overviewMixBody.innerHTML = '';
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'split-sub';
+    empty.textContent = `No expenses recorded in ${monthName(mIdx)} yet.`;
+    els.overviewMixBody.appendChild(empty);
+    if (els.overviewMixSub) els.overviewMixSub.textContent = 'Top categories this month';
+    return;
+  }
+
+  const max = rows[0].v;
+  for (const r of rows) {
+    const cat = CATEGORIES[r.i];
+    const row = document.createElement('div');
+    row.className = 'mix-row';
+
+    const name = document.createElement('div');
+    name.className = 'mix-name';
+    const dot = document.createElement('span');
+    dot.className = 'swatch';
+    dot.style.background = cat.swatch;
+    const lbl = document.createElement('span');
+    lbl.textContent = cat.name;
+    name.appendChild(dot); name.appendChild(lbl);
+
+    const track = document.createElement('div');
+    track.className = 'mix-track';
+    const fill = document.createElement('div');
+    fill.className = 'mix-fill';
+    fill.style.width = `${Math.max(3, (r.v / max) * 100)}%`;
+    fill.style.background = cat.swatch;
+    track.appendChild(fill);
+
+    const val = document.createElement('div');
+    val.className = 'mix-val';
+    const pctNum = monthTotal > 0 ? Math.round((r.v / monthTotal) * 100) : 0;
+    val.textContent = `${moneyFmt.fmt(r.v)} · ${pctNum}%`;
+
+    row.appendChild(name); row.appendChild(track); row.appendChild(val);
+    els.overviewMixBody.appendChild(row);
+  }
+  if (els.overviewMixSub) {
+    els.overviewMixSub.textContent = `${rows.length} leading categor${rows.length === 1 ? 'y' : 'ies'} in ${monthName(mIdx)}`;
+  }
+}
+
 /* -------------------------- Deep Analytics (Weekday + 50/30/20 + Payments) */
 function renderDeepAnalytics(mIdx) {
   const list = monthExpenses(mIdx);
@@ -1858,7 +1973,7 @@ function renderGoalsAndBudgets(mIdx) {
         top.className = 'goal-top';
         const nm = document.createElement('span');
         nm.className = 'goal-name';
-        nm.textContent = `🎯 ${g.name}`;
+        nm.textContent = g.name;
         const meta = document.createElement('span');
         meta.className = 'goal-meta';
         meta.textContent = `${moneyFmt.fmt(g.saved)} / ${moneyFmt.fmt(g.target)} (${pctDone}%)`;
@@ -2015,7 +2130,7 @@ function renderGoalsAndBudgets(mIdx) {
       els.upcomingBillsStrip.hidden = false;
       els.upcomingStripContent.innerHTML = '';
       const lbl = document.createElement('strong');
-      lbl.textContent = `🔔 Upcoming bills (${upcoming.length}):`;
+      lbl.textContent = `Upcoming bills (${upcoming.length}):`;
       const row = document.createElement('div');
       row.className = 'upcoming-items';
       for (const u of upcoming) {
@@ -2120,7 +2235,7 @@ function answerFinancialQuery(rawQ) {
   /* Default: Executive Month Briefing */
   const hs = computeHealthScore(mIdx, spent);
   return {
-    title: `CFO Briefing · ${monthWords(mIdx)}`,
+    title: `Month summary · ${monthWords(mIdx)}`,
     body: `Spent ${moneyFmt.fmt(spent)} across ${monthExpenses(mIdx).length} expense(s)${inc > 0 ? ` against ${moneyFmt.fmt(inc)} income (Net: ${signedMoney(inc - spent)})` : ''}. Projected close: ${moneyFmt.fmt(projected)}.${hs ? ` Financial Health Score: ${hs.score}/100 (${hs.label}).` : ''}`
   };
 }
@@ -2204,9 +2319,12 @@ function renderThemeGallery() {
       renderThemeGallery();
     });
 
+    const prevBg = (t.locked || isDark) ? t.bgD : t.bgL;
+    const prevLight = isHexLight(prevBg);
+
     const prev = document.createElement('div');
     prev.className = 'ts-preview';
-    prev.style.background = (t.locked || isDark) ? t.bgD : t.bgL;
+    prev.style.background = prevBg;
 
     const dots = document.createElement('div');
     dots.className = 'ts-dots';
@@ -2220,6 +2338,8 @@ function renderThemeGallery() {
     const tier = document.createElement('span');
     tier.className = 'ts-tier';
     tier.textContent = t.locked ? t.locked : t.tier;
+    tier.style.background = prevLight ? 'rgba(15, 23, 42, 0.09)' : 'rgba(255, 255, 255, 0.14)';
+    tier.style.color = prevLight ? '#1f2937' : '#f3f4f6';
     prev.appendChild(dots);
     prev.appendChild(tier);
 
@@ -2242,11 +2362,11 @@ function renderThemeGallery() {
 
 /* ----------------------------------------------------- Quick-Add Chips */
 const DEFAULT_QUICK_CHIPS = [
-  { icon: '☕', note: 'Coffee', category: 'Food', amount: 0 },
-  { icon: '🍽', note: 'Lunch', category: 'Food', amount: 0 },
-  { icon: '🚕', note: 'Cab ride', category: 'Transport', amount: 0 },
-  { icon: '🛒', note: 'Groceries', category: 'Food', amount: 0 },
-  { icon: '⚡', note: 'Utility bill', category: 'Bills & Utilities', amount: 0 },
+  { iconKey: 'coffee',    note: 'Coffee',    category: 'Food',              amount: 0 },
+  { iconKey: 'meal',      note: 'Lunch',     category: 'Food',              amount: 0 },
+  { iconKey: 'transit',   note: 'Cab ride',  category: 'Transport',         amount: 0 },
+  { iconKey: 'groceries', note: 'Groceries', category: 'Food',              amount: 0 },
+  { iconKey: 'utility',   note: 'Utility',   category: 'Bills & Utilities', amount: 0 },
 ];
 
 function renderQuickAddChips() {
@@ -2255,7 +2375,7 @@ function renderQuickAddChips() {
   row.innerHTML = '';
   const lbl = document.createElement('span');
   lbl.className = 'quick-add-label';
-  lbl.textContent = 'Quick add:';
+  lbl.textContent = 'Quick add';
   row.appendChild(lbl);
 
   const allChips = [...DEFAULT_QUICK_CHIPS, ...(prefs.customChips || [])];
@@ -2263,13 +2383,17 @@ function renderQuickAddChips() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'quick-chip';
-    btn.textContent = `${c.icon || '✦'} ${c.note}${c.amount > 0 ? ' · ' + moneyFmt.fmt(c.amount) : ''}`;
+    const ico = makeSvgIcon(ICONS[c.iconKey] || ICONS.custom, 13);
+    if (ico) btn.appendChild(ico);
+    const txt = document.createElement('span');
+    txt.textContent = `${c.note}${c.amount > 0 ? ' · ' + moneyFmt.fmt(c.amount) : ''}`;
+    btn.appendChild(txt);
     btn.addEventListener('click', () => {
       NativeBridge.haptic('light');
       openAddDialog({ note: c.note, category: c.category, amount: c.amount || '' });
     });
     if (idx >= DEFAULT_QUICK_CHIPS.length) {
-      btn.title = 'Right-click or long-press to remove custom chip';
+      btn.title = 'Right-click or long-press to remove preset';
       btn.addEventListener('contextmenu', e => {
         e.preventDefault();
         prefs.customChips.splice(idx - DEFAULT_QUICK_CHIPS.length, 1);
@@ -2406,14 +2530,16 @@ function renderList(mIdx) {
     const edit = document.createElement('button');
     edit.className = 'icon-edit';
     edit.type = 'button';
-    edit.textContent = '✎';
+    const editSvg = makeSvgIcon(ICONS.edit, 15);
+    if (editSvg) edit.appendChild(editSvg); else edit.textContent = 'Edit';
     edit.setAttribute('aria-label', `Edit ${moneyFmt.fmt(e.amount)} ${e.category} on ${fmtDate(e.date)}`);
     edit.addEventListener('click', () => openEditDialog(e.id));
 
     const del = document.createElement('button');
     del.className = 'icon-del';
     del.type = 'button';
-    del.textContent = '✕';
+    const delSvg = makeSvgIcon(ICONS.trash, 15);
+    if (delSvg) del.appendChild(delSvg); else del.textContent = 'Del';
     del.setAttribute('aria-label', `Delete ${moneyFmt.fmt(e.amount)} ${e.category} on ${fmtDate(e.date)}`);
     del.addEventListener('click', () => deleteExpense(e.id));
 
@@ -2682,6 +2808,8 @@ function loadSampleData() {
   }
   saveExpenses();
   selectedMonth = nowMonthIndex();
+  advisorInitialized = false;
+  if (els.advisorFeed) els.advisorFeed.innerHTML = '';
   renderAll();
 }
 
@@ -2750,7 +2878,7 @@ function exportPrintableStatement() {
     .filter(r => r.val > 0)
     .sort((a, b) => b.val - a.val);
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SpendTrack Pro Statement - ${escapeHtml(monthWords(mIdx))}</title>
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SpendTrack Statement - ${escapeHtml(monthWords(mIdx))}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 32px; line-height: 1.45; }
     .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 20px; }
@@ -2765,7 +2893,7 @@ function exportPrintableStatement() {
     .num { text-align: right; font-variant-numeric: tabular-nums; }
   </style></head><body>
   <div class="head">
-    <div><h1>SpendTrack Pro · Executive Statement</h1><div>Account Holder: <strong>${escapeHtml(getOwnerName())}</strong></div></div>
+    <div><h1>SpendTrack · Monthly Statement</h1><div>Account Holder: <strong>${escapeHtml(getOwnerName())}</strong></div></div>
     <div style="text-align:right"><strong>${escapeHtml(monthWords(mIdx))}</strong><div>Generated ${escapeHtml(todayISO())}</div></div>
   </div>
   <div class="kpis">
@@ -2856,13 +2984,13 @@ function importDataFile(file) {
 /* ----------------------------------------------------------- App Lock (PIN) */
 function renderLockSettings() {
   const hasPin = !!(prefs.pinCode && prefs.pinCode.length === 4);
-  if (els.setupPinBtn) els.setupPinBtn.textContent = hasPin ? '🔑 Change PIN' : '🔒 Set App Lock PIN';
+  if (els.setupPinBtn) els.setupPinBtn.textContent = hasPin ? 'Change PIN' : 'Set PIN';
   if (els.lockNowBtn) els.lockNowBtn.hidden = !hasPin;
   if (els.removePinBtn) els.removePinBtn.hidden = !hasPin;
   if (els.pinStatusText) {
     els.pinStatusText.textContent = hasPin
-      ? 'App Lock is ACTIVE. SpendTrack Pro requires your 4-digit PIN or Android Biometric unlock on launch.'
-      : 'Protect your financial dashboard with a 4-digit PIN & Android Biometric unlock.';
+      ? 'Passcode lock is active. SpendTrack requests your PIN or screen lock when opened.'
+      : 'Protect this app with a 4-digit PIN and your device screen lock.';
   }
 }
 
@@ -2908,7 +3036,7 @@ function handlePinDigit(d) {
 
 /* ------------------------------------------------------------------ theme */
 function syncThemeSystemBars() {
-  const flavor = prefs.flavor || 'classic';
+  const flavor = normalizeFlavor(prefs.flavor);
   const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
   const meta = THEME_BY_ID[flavor] || THEME_CATALOG[0];
   const hex = (meta.locked || isDark) ? meta.bgD : meta.bgL;
@@ -2917,11 +3045,11 @@ function syncThemeSystemBars() {
 
 function initTheme() {
   const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyFlavor(VALID_FLAVORS.includes(prefs.flavor) ? prefs.flavor : 'classic');
+  applyFlavor(normalizeFlavor(prefs.flavor));
   applyMode(prefs.mode || (sysDark ? 'dark' : 'light'));
 }
 function applyFlavor(flavor) {
-  if (!VALID_FLAVORS.includes(flavor)) flavor = 'classic';
+  flavor = normalizeFlavor(flavor);
   document.documentElement.setAttribute('data-theme', flavor);
   prefs.flavor = flavor;
   savePrefs();
@@ -2935,7 +3063,18 @@ function applyMode(mode) {
   if (els.themeToggle) {
     els.themeToggle.disabled = !!lockedLabel;
     els.themeToggle.setAttribute('aria-pressed', String(shown === 'dark'));
-    els.themeToggle.textContent = lockedLabel || (shown === 'dark' ? 'Light' : 'Dark');
+    els.themeToggle.setAttribute('aria-label', lockedLabel ? 'Dark theme' : (shown === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'));
+    els.themeToggle.innerHTML = '';
+    const iconSvg = makeSvgIcon(lockedLabel ? ICONS.lock : (shown === 'dark' ? ICONS.sun : ICONS.moon), 16);
+    if (iconSvg) els.themeToggle.appendChild(iconSvg);
+    else els.themeToggle.textContent = lockedLabel || (shown === 'dark' ? 'Light' : 'Dark');
+  }
+  if (els.studioLightBtn && els.studioLightBtn.classList) {
+    els.studioLightBtn.classList.toggle('is-active', shown === 'light');
+    els.studioLightBtn.disabled = !!lockedLabel;
+  }
+  if (els.studioDarkBtn && els.studioDarkBtn.classList) {
+    els.studioDarkBtn.classList.toggle('is-active', shown === 'dark');
   }
   prefs.mode = mode;
   savePrefs();
@@ -2989,6 +3128,7 @@ function renderAll() {
   renderInsights(monthTotal, mIdx);
   renderTrend(mIdx);
   renderBreakdown(mIdx);
+  renderOverviewMix(mIdx);
   renderDailyStrip(mIdx);
   renderDeepAnalytics(mIdx);
   renderGoalsAndBudgets(mIdx);
@@ -3020,6 +3160,7 @@ function bindEvents() {
   if (els.printStatementBtn) els.printStatementBtn.addEventListener('click', exportPrintableStatement);
   if (els.openThemeStudioBtn) els.openThemeStudioBtn.addEventListener('click', () => switchTab('studio'));
   if (els.askAdvisorJumpBtn) els.askAdvisorJumpBtn.addEventListener('click', () => switchTab('studio'));
+  if (els.viewFullAnalyticsBtn) els.viewFullAnalyticsBtn.addEventListener('click', () => switchTab('analytics'));
   els.sampleBtn.addEventListener('click', loadSampleData);
 
   /* Navigation tab bindings */
@@ -3215,7 +3356,7 @@ function bindEvents() {
       if (!note) return;
       const amount = Math.max(0, parseFloat(els.newChipAmt ? els.newChipAmt.value : '') || 0);
       const category = (els.newChipCat && els.newChipCat.value) || suggestCategory(note) || 'Food';
-      prefs.customChips.push({ icon: '✦', note, category, amount });
+      prefs.customChips.push({ iconKey: 'custom', note, category, amount });
       savePrefs();
       els.newChipNote.value = '';
       if (els.newChipAmt) els.newChipAmt.value = '';
@@ -3305,7 +3446,7 @@ function bindEvents() {
     renderAll();
   });
   els.themeSelect.addEventListener('change', () => {
-    applyFlavor(VALID_FLAVORS.includes(els.themeSelect.value) ? els.themeSelect.value : 'classic');
+    applyFlavor(normalizeFlavor(els.themeSelect.value));
   });
   els.themeToggle.addEventListener('click', () => {
     applyMode(document.documentElement.getAttribute('data-mode') === 'dark' ? 'light' : 'dark');

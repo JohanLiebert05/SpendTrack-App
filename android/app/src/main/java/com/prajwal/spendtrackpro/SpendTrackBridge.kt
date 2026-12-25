@@ -10,7 +10,7 @@ class SpendTrackBridge(private val activity: MainActivity) {
     fun isNativeApp(): Boolean = true
 
     @JavascriptInterface
-    fun getAppVersion(): String = "1.1.0"
+    fun getAppVersion(): String = "1.2.0"
 
     @JavascriptInterface
     fun isDeviceAuthAvailable(): Boolean {

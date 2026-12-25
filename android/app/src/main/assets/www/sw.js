@@ -1,13 +1,31 @@
-const CACHE_NAME = 'spendtrack-v1.1.0';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './icon.svg', './manifest.webmanifest'];
+const CACHE_NAME = 'spendtrack-v1.2.0';
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './icon.svg',
+  './manifest.webmanifest',
+  './assets/hero-editorial.jpg',
+  './assets/feature-analytics.jpg',
+  './assets/feature-goals.jpg',
+  './assets/feature-advisor.jpg',
+  './assets/empty-ledger.jpg'
+];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(ASSETS).catch(() => cache.addAll(['./', './index.html', './styles.css', './app.js'])))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 

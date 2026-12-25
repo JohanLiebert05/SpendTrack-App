@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="web/icon.svg" alt="SpendTrack icon" width="96" />
+  <img src="web/icon.svg" alt="SpendTrack icon" width="88" />
 </p>
 
 <h1 align="center">SpendTrack</h1>
 
 <p align="center">
   A private, offline-first personal finance tracker for Android and the web.<br />
-  No accounts, no cloud sync, and no external trackers. Everything stays on your device.
+  No accounts, no bank linking, no cloud sync. Everything stays on your device.
 </p>
 
 <p align="center">
-  <a href="https://github.com/JohanLiebert05/SpendTrack-App/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-1.1.0-1d4ed8?style=flat-square" alt="Version 1.1.0" /></a>
-  <img src="https://img.shields.io/badge/platform-Android%207.0%2B%20%7C%20Web-0f172a?style=flat-square" alt="Platform: Android 7.0+ | Web" />
-  <img src="https://img.shields.io/badge/storage-100%25%20local-059669?style=flat-square" alt="Storage: 100% local" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=flat-square" alt="License: MIT" /></a>
+  <a href="https://github.com/JohanLiebert05/SpendTrack-App/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-1d4ed8?style=flat-square" alt="Version 1.2.0" /></a>
+  <img src="https://img.shields.io/badge/platform-Android%207.0%2B%20%7C%20Web-111827?style=flat-square" alt="Platform: Android 7.0+ | Web" />
+  <img src="https://img.shields.io/badge/storage-100%25%20local-047857?style=flat-square" alt="Storage: 100% local" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4b5563?style=flat-square" alt="License: MIT" /></a>
 </p>
 
 <p align="center">
@@ -24,52 +24,51 @@
 
 ## Overview
 
-SpendTrack started around one straightforward question: *"How much did I actually spend this month?"*
+SpendTrack is built around one practical question: *"How much did I spend this month, and am I on track?"*
 
-Most finance apps ask you to create an account, link bank feeds, or sit through onboarding before letting you log a coffee. SpendTrack keeps the entire ledger local on the device. On the web it runs as plain static HTML/CSS/JS (plus a single-file bundle you can open directly in any browser), and on Android it runs inside a thin Kotlin shell backed by `WebViewAssetLoader`, native file exports, PDF printing, and optional biometric lock.
+Everything runs locally — plain HTML, CSS, and JavaScript on the web, and a lightweight Kotlin wrapper using `WebViewAssetLoader` on Android. Version `1.2.0` adds native high-refresh-rate (90Hz / 120Hz / 144Hz) mode selection, strips out heavy blur effects for smooth scrolling, replaces the earlier theme clutter with 12 WCAG-checked palettes, and bundles offline editorial photography across each major section.
 
-Release notes for the current build live in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+Release notes live in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ---
 
-## What's Inside
+## Features
 
-### Ledger & Everyday Entry
-- **Expenses and Income** — log daily expenses or incoming cash (salary, stipend, freelance, refunds) across 16 currencies (`INR`, `USD`, `EUR`, `GBP`, `JPY`, and others).
-- **Inline Math Input** — type arithmetic directly when splitting bills (`1200 / 3`, `240 + 85 * 2`) using a small recursive-descent parser rather than `eval()`.
-- **Keyword Auto-Categorization** — recognizes common merchants and notes (for example *Swiggy*, *Metro*, *Electricity*, *Apollo*, *Udemy*) and pre-selects the matching category while you type.
-- **Custom Quick-Add Chips** — one-tap presets on the home view for frequent purchases, with support for adding your own presets and default amounts.
-- **Search & Multi-Filter** — filter any month by search text, category, transaction type, or Needs/Wants classification, and undo accidental deletions from the toast bar.
+### Daily Tracking & Ledger
+- **Expenses and Income** across 16 currencies (`INR`, `USD`, `EUR`, `GBP`, `JPY`, and more) with inline net balance and savings rate.
+- **Built-in Math Calculator** for splitting bills or adding receipts directly inside the entry form (`1200 / 3`, `240 + 85 * 2`) using a safe expression parser.
+- **Keyword Auto-Categorization** recognizes common notes (*Swiggy*, *Metro*, *Electricity*, *Apollo*, *Udemy*) and selects the matching category as you type.
+- **Custom Quick-Add Presets** on the home screen for frequent items, with support for adding your own labels and default amounts.
+- **Search, Filter & Undo** across categories, entry types, Needs/Wants, sort order, and undoable deletions.
 
-### Budgets, Goals & Recurring Bills
-- **Monthly Budget & Pace Line** — tracks remaining balance, expected day-of-month pace, and daily safe-to-spend allowance.
-- **Category Guardrails** — optional per-category monthly caps so single categories (like dining out or shopping) don't quietly eat the whole budget.
-- **Savings Goals** — set target amounts and optional deadlines for specific funds and log incremental contributions.
-- **Subscriptions & Fixed Bills** — keep track of monthly or yearly commitments with due-day alerts and a one-tap *Log Paid* action that writes the entry into the current month's ledger.
+### Budgets, Goals & Fixed Bills
+- **Monthly Budget & Pace Marker** with remaining amount, daily safe-to-spend, and an expected day-of-month pace line.
+- **Category Caps** to set optional limits on individual categories.
+- **Savings Goals** with target amounts, optional deadlines, and quick fund additions.
+- **Recurring Bills & Subscriptions** with due-day alerts and one-tap logging into the current month's ledger.
 
-### Analytics & Forecasting
-- **Blended Velocity Forecast** — estimates month-end spending by combining cumulative daily average, 5-day recent momentum, and unpaid recurring bills still due in the month.
-- **Health Score (0–100)** — weighted across four transparent sub-metrics: budget discipline, month-over-month velocity, no-spend consistency, and Needs/Wants ratio.
-- **Charts with Accessible Table Twins** — 6-month trend bars, category breakdown with SVG ring chart, and a daily spending strip; every chart has a direct table toggle so numbers don't depend on hover tooltips.
-- **50/30/20 & Weekday Rhythm** — breaks spending into Needs, Wants, and Savings, maps spending intensity by day of the week, and summarizes payment channels (`UPI`, `Card`, `Cash`, `Bank`, `Wallet`).
-- **On-Device Query Tool & What-If Slider** — check purchase affordability against your remaining guardrail, compare categories with last month, or model 1-year and 5-year savings from trimming discretionary spend.
+### Analytics & Planning
+- **Month-End Forecast** combining cumulative daily average, recent 5-day momentum, and unpaid recurring bills due this month.
+- **Financial Health Score (0–100)** broken down across budget discipline, spending velocity, no-spend consistency, and Needs/Wants balance.
+- **Charts with Table Twins** — 6-month trend bars, category donut & breakdown (synced to active theme series colors), and a daily spending strip, each with a direct table toggle.
+- **Weekday Rhythm, 50/30/20 Split & Payment Channels** (`UPI`, `Card`, `Cash`, `Bank`, `Wallet`).
+- **On-Device Money Assistant & Savings Simulator** for quick affordability checks, category comparisons, and 1-year / 5-year cutback projections.
 
-### Adaptive Screen Support
-- **Compact & Foldable Phones (`280px–767px`)** — bottom navigation bar, thumb-reachable floating action button, bottom-sheet dialogs, and display-cutout safe-area handling.
-- **Tablets, Split-Screen & Desktop (`768px–2560px+`)** — segmented workspace navigation, multi-column grid, a *Full Canvas* mode showing all modules at once, and keyboard shortcuts (`N` to add, `/` to search, `←` / `→` to change months).
+### Screen & Device Support
+- **Phones (`320px–767px`)** — bottom tab navigation, floating add button, bottom-sheet dialogs, compact header scaling for foldable cover screens, and cutout/gesture safe-area insets.
+- **Tablets & Desktop (`768px–2560px+`)** — underline workspace tabs, multi-column card layout, an *All panels* view, and keyboard shortcuts (`N` to add, `/` to search, `←` / `→` to switch months).
 
 ---
 
 ## Themes
 
-SpendTrack ships with **24 themes** that restyle surfaces, typography, borders, and Android system bars while preserving color-vision-deficiency-safe category swatches:
+12 curated themes built on a single semantic token contract. All 176 text, surface, button, and status-pill pairings are checked automatically for WCAG AA contrast (`≥ 4.5:1`):
 
-| Group | Included Themes |
+| Group | Themes |
 | :--- | :--- |
-| **Professional** *(Light & Dark)* | Executive Slate, Clean Minimal, Swiss Editorial, Nordic Frost, Emerald Private Bank, Graphite Pro |
-| **Luxury** *(Dual & Dark)* | Obsidian Luxe 24K, Titanium Ultra, Monaco Yacht, Royal Velvet, Espresso Leather, Solar Gold, Sapphire Crystal |
-| **Glass & Organic** *(Light & Dark)* | Liquid iOS Glass, M3 Expressive, Sakura Glass, Deep Ocean, Matcha Paper |
-| **AMOLED & Signature** | Intergalactic, Black Hole (AMOLED), Aurora Borealis (AMOLED), Synthwave, Cyberpunk, Pixel 8-Bit |
+| **Core & Editorial** *(Light & Dark)* | Mercury, Editorial, Swiss Ledger, Graphite, Nordic Mist |
+| **Heritage & Craft** *(Light & Dark)* | Private Bank, Titanium, Espresso, Oceanic Slate, Kyoto Matcha |
+| **Dark Editions** | Obsidian Gold, AMOLED Pure |
 
 ---
 
@@ -77,21 +76,22 @@ SpendTrack ships with **24 themes** that restyle surfaces, typography, borders, 
 
 ```text
 SpendTrack-App/
-├── android/                        # Native Android Kotlin wrapper (minSdk 24, targetSdk 35)
+├── android/                        # Kotlin wrapper (minSdk 24, targetSdk 35, 120Hz display mode)
 │   ├── app/src/main/
-│   │   ├── assets/www/             # Bundled offline web assets loaded via WebViewAssetLoader
+│   │   ├── assets/www/             # Offline web files & bundled editorial images
 │   │   ├── java/com/prajwal/spendtrackpro/
-│   │   │   ├── MainActivity.kt     # Insets, file picker, SAF export, PrintManager PDF, back nav
-│   │   │   └── SpendTrackBridge.kt # @JavascriptInterface bridge for haptics, auth, bars, share
-│   │   └── res/                    # Adaptive vector icon, launcher shortcuts, FileProvider paths
+│   │   │   ├── MainActivity.kt     # 120Hz mode selection, insets, SAF exports, PrintManager PDF
+│   │   │   └── SpendTrackBridge.kt # JS bridge for haptics, device lock, status bars, share
+│   │   └── res/                    # Minimalist adaptive icon, launcher shortcuts, FileProvider
 │   └── keystore.properties.example # Template for local release signing
 ├── web/
-│   ├── index.html                  # Application markup & dialogs
-│   ├── styles.css                  # Responsive breakpoints & 24 theme token sets
-│   ├── app.js                      # Ledger logic, charts, forecasting, and native bridge hooks
-│   ├── build.js                    # Bundles index.html + styles.css + app.js -> spendtrack.html
-│   ├── server.js                   # Optional zero-dependency Node static dev server
-│   └── smoke-test.js               # Headless verification script (61 assertions)
+│   ├── assets/                     # Compressed offline editorial JPEG images (233 KB total)
+│   ├── index.html                  # App markup & inline SVG icons
+│   ├── styles.css                  # Compositor-friendly layout & 12 theme palettes
+│   ├── app.js                      # Ledger logic, forecasting, charts, native bridge hooks
+│   ├── build.js                    # Bundles single-file spendtrack.html with inlined images
+│   ├── server.js                   # Optional zero-dependency static server
+│   └── smoke-test.js               # Headless checks + WCAG AA contrast verifier
 ├── RELEASE_NOTES.md
 └── LICENSE
 ```
@@ -100,43 +100,41 @@ SpendTrack-App/
 
 ## Building from Source
 
-### 1. Run or Bundle the Web App
-
-No npm install is required; the web build uses plain Node built-ins.
+### Web
 
 ```bash
-# Run headless verification checks
+# Run headless functional checks + WCAG AA contrast audit
 node web/smoke-test.js
 
-# Bundle into a single standalone HTML file (web/spendtrack.html)
+# Build standalone single-file web/spendtrack.html
 node web/build.js
 
-# Optional: start local static server at http://localhost:4500
+# Optional local dev server at http://localhost:4500
 node web/server.js
 ```
 
-### 2. Build the Android APK
+### Android APK
 
-Prerequisites: JDK 17+ and the Android SDK (`compileSdk 36`).
+Requires JDK 17+ and Android SDK (`compileSdk 36`).
 
-1. Copy the latest web files into `android/app/src/main/assets/www/` (`index.html`, `styles.css`, `app.js`, `icon.svg`, `manifest.webmanifest`, `sw.js`).
-2. *(Optional for custom release signing)* Copy `android/keystore.properties.example` to `android/keystore.properties` and point it to your `.jks` file. Without `keystore.properties`, the release task falls back to debug signing so fresh clones still build cleanly.
-3. Build from the `android/` directory:
+1. Sync `web/` (`index.html`, `styles.css`, `app.js`, `icon.svg`, `manifest.webmanifest`, `sw.js`, and `assets/`) into `android/app/src/main/assets/www/`.
+2. *(Optional)* Copy `android/keystore.properties.example` to `android/keystore.properties` for release signing. Without it, release builds use debug signing automatically.
+3. Build:
 
 ```bash
 cd android
 ./gradlew assembleRelease
 ```
 
-The generated APK is written to `android/app/build/outputs/apk/release/`. Prebuilt signed binaries are available on the [Releases](https://github.com/JohanLiebert05/SpendTrack-App/releases) page.
+Signed APKs and standalone web bundles are published on the [Releases](https://github.com/JohanLiebert05/SpendTrack-App/releases) page.
 
 ---
 
-## Android Permissions & Privacy
+## Privacy & Permissions
 
-SpendTrack does not request `INTERNET` permission in `AndroidManifest.xml`.
-- `VIBRATE` — subtle haptic feedback on button presses and PIN entry.
-- All records, budgets, goals, and preferences live locally on your device. Backups are exported explicitly by you as `.json`, `.csv`, or printable PDF statements.
+`AndroidManifest.xml` does not request `INTERNET`.
+- `VIBRATE` — subtle haptic feedback for taps and passcode entry.
+- All data stays local on your device and is only exported when you choose JSON, CSV, Share, or PDF Statement.
 
 ---
 

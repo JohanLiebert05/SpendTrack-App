@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.view.Display
 import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -101,14 +103,16 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Edge-to-edge layout + opt into the display's highest refresh rate (90/120/144Hz)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        requestHighestRefreshRate()
 
         rootContainer = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#090D16"))
+            setBackgroundColor(Color.parseColor("#F6F7F9"))
         }
 
         webView = WebView(this).apply {
@@ -117,15 +121,22 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             setBackgroundColor(Color.TRANSPARENT)
+            // Keep hardware compositor active (LAYER_TYPE_NONE lets Chromium manage GPU tiles directly)
+            setLayerType(View.LAYER_TYPE_NONE, null)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
-            overScrollMode = WebView.OVER_SCROLL_NEVER
+            isScrollbarFadingEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                defaultFocusHighlightEnabled = false
+            }
         }
 
         rootContainer.addView(webView)
         setContentView(rootContainer)
 
-        // Apply safe-area padding for status bar, display cutouts, navigation bar, and IME keyboard
+        // Safe-area padding for status bar, camera cutout, gesture bar, and IME keyboard
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -143,7 +154,6 @@ class MainActivity : AppCompatActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
@@ -154,6 +164,7 @@ class MainActivity : AppCompatActivity() {
             cacheMode = WebSettings.LOAD_DEFAULT
             useWideViewPort = true
             loadWithOverviewMode = true
+            offscreenPreRaster = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
         }
 
         webView.addJavascriptInterface(SpendTrackBridge(this), "SpendTrackNative")
@@ -185,6 +196,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pageReady = true
+                requestHighestRefreshRate()
                 pendingShortcutAction?.let { act ->
                     pendingShortcutAction = null
                     dispatchShortcutToJs(act)
@@ -236,6 +248,47 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
     }
 
+    /**
+     * Picks the highest refresh rate display mode matching the active physical resolution
+     * so scrolling, charts, and transitions run smoothly at 90Hz / 120Hz / 144Hz where supported.
+     */
+    @Suppress("DEPRECATION")
+    private fun requestHighestRefreshRate() {
+        try {
+            val activeDisplay: Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                windowManager.defaultDisplay
+            }
+            if (activeDisplay != null) {
+                val current = activeDisplay.mode
+                val bestMode = activeDisplay.supportedModes
+                    .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                    .maxByOrNull { it.refreshRate }
+                if (bestMode != null && bestMode.modeId != window.attributes.preferredDisplayModeId) {
+                    val attrs = window.attributes
+                    attrs.preferredDisplayModeId = bestMode.modeId
+                    window.attributes = attrs
+                }
+            }
+        } catch (_: Exception) {
+            // Leave system refresh-rate policy unchanged if display query is unavailable
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        webView.resumeTimers()
+        requestHighestRefreshRate()
+    }
+
+    override fun onPause() {
+        webView.pauseTimers()
+        webView.onPause()
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -270,7 +323,7 @@ class MainActivity : AppCompatActivity() {
         val parsed = try {
             Color.parseColor(bgHex)
         } catch (_: Exception) {
-            if (isDark) Color.parseColor("#090D16") else Color.parseColor("#F8FAFC")
+            if (isDark) Color.parseColor("#0B0D11") else Color.parseColor("#F6F7F9")
         }
         rootContainer.setBackgroundColor(parsed)
         window.statusBarColor = parsed
@@ -306,7 +359,6 @@ class MainActivity : AppCompatActivity() {
                 return
             } catch (_: Exception) {
                 pendingSaveContent = null
-                // Fall through to share sheet if storage framework unavailable
             }
         }
 
@@ -337,7 +389,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
                 if (printManager != null) {
-                    val cleanTitle = jobTitle.ifBlank { "SpendTrack Financial Statement" }
+                    val cleanTitle = jobTitle.ifBlank { "SpendTrack Statement" }
                     val adapter = view.createPrintDocumentAdapter(cleanTitle)
                     printManager.print(cleanTitle, adapter, PrintAttributes.Builder().build())
                 }
@@ -356,8 +408,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val intent = km.createConfirmDeviceCredentialIntent(
-            "Unlock SpendTrack Pro",
-            "Verify your identity to access your private financial ledger"
+            "Unlock SpendTrack",
+            "Verify your identity to open your private ledger"
         )
         if (intent != null) {
             deviceAuthLauncher.launch(intent)

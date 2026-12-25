@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpendTrack Pro</string>
+    <string name="shortcut_add_short">Add Expense</string>
+    <string name="shortcut_add_long">Quickly add a new expense</string>
+    <string name="shortcut_analytics_short">Analytics</string>
+    <string name="shortcut_analytics_long">View charts &amp; spending trends</string>
+    <string name="shortcut_goals_short">Goals &amp; Bills</string>
+    <string name="shortcut_goals_long">Budgets, savings goals &amp; bills</string>
+    <string name="shortcut_advisor_short">Smart Advisor</string>
+    <string name="shortcut_advisor_long">Financial intelligence &amp; themes</string>
+</resources>

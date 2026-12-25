@@ -1,0 +1,19 @@
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
+
+# Compiled release binaries (attached to GitHub Releases instead of git history)
+releases/
+
+# Test scratch output & OS metadata
+web/smoke-out.txt
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

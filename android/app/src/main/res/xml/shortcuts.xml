@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add_short"
+        android:shortcutLongLabel="@string/shortcut_add_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prajwal.spendtrackpro"
+            android:targetClass="com.prajwal.spendtrackpro.MainActivity"
+            android:data="spendtrack://action/add" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_analytics"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chart"
+        android:shortcutShortLabel="@string/shortcut_analytics_short"
+        android:shortcutLongLabel="@string/shortcut_analytics_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prajwal.spendtrackpro"
+            android:targetClass="com.prajwal.spendtrackpro.MainActivity"
+            android:data="spendtrack://action/analytics" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_goals"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_goal"
+        android:shortcutShortLabel="@string/shortcut_goals_short"
+        android:shortcutLongLabel="@string/shortcut_goals_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prajwal.spendtrackpro"
+            android:targetClass="com.prajwal.spendtrackpro.MainActivity"
+            android:data="spendtrack://action/goals" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_advisor"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_spark"
+        android:shortcutShortLabel="@string/shortcut_advisor_short"
+        android:shortcutLongLabel="@string/shortcut_advisor_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prajwal.spendtrackpro"
+            android:targetClass="com.prajwal.spendtrackpro.MainActivity"
+            android:data="spendtrack://action/advisor" />
+    </shortcut>
+</shortcuts>

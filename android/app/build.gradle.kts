@@ -87,6 +87,8 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.12.4")
     implementation("androidx.webkit:webkit:1.15.0")
-    // Bundled 100% offline on-device OCR for PhonePe / GPay screenshots & scanned PDF statements
+    // Native digital PDF text & coordinate extraction (zero OCR errors on digital PhonePe/GPay PDFs)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Bundled 100% offline on-device OCR for screenshots & scanned image-only PDFs
     implementation("com.google.mlkit:text-recognition:16.0.1")
 }

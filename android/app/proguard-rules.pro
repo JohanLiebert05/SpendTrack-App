@@ -12,3 +12,9 @@
 -keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
 -dontwarn com.google.android.gms.**
 -dontwarn javax.annotation.**
+
+# Keep PDFBox-Android classes & character encodings
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class com.tom_roush.fontbox.** { *; }
+-dontwarn com.tom_roush.**
+-dontwarn org.bouncycastle.**

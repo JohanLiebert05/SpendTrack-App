@@ -414,19 +414,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun printHtmlDocument(jobTitle: String, htmlContent: String) {
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
         val pWebView = WebView(this)
+        pWebView.settings.allowFileAccess = false
         pWebView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                return assetLoader.shouldInterceptRequest(request.url)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
-                val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
-                if (printManager != null) {
-                    val cleanTitle = jobTitle.ifBlank { "SpendTrack Statement" }
-                    val adapter = view.createPrintDocumentAdapter(cleanTitle)
-                    printManager.print(cleanTitle, adapter, PrintAttributes.Builder().build())
-                }
-                printWebView = null
+                // Allow @font-face (NotoSans-Regular.ttf with ₹ U+20B9) to finish loading before PrintManager snapshots
+                view.postDelayed({
+                    val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager != null) {
+                        val cleanTitle = jobTitle.ifBlank { "SpendTrack Statement" }
+                        val adapter = view.createPrintDocumentAdapter(cleanTitle)
+                        printManager.print(cleanTitle, adapter, PrintAttributes.Builder().build())
+                    }
+                    printWebView = null
+                }, 150)
             }
         }
-        pWebView.loadDataWithBaseURL("https://appassets.androidplatform.net/", htmlContent, "text/html", "UTF-8", null)
+        pWebView.loadDataWithBaseURL("https://appassets.androidplatform.net/www/", htmlContent, "text/html", "UTF-8", null)
         printWebView = pWebView
     }
 

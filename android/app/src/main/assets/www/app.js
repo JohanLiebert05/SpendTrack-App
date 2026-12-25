@@ -3612,8 +3612,25 @@ const STMT_SAMPLE_TEXT = [
 
 let stmtState = null;
 
+const STMT_EXPENSE_CATEGORIES = [
+  'Commute & Transport', 'Food & Snacks', 'Retail & Groceries',
+  'P2P Transfers', 'Education', 'Health', 'Bills & Utilities',
+  'Shopping', 'Entertainment', 'Other',
+];
+
+function mapStatementCategoryToLedger(cat) {
+  if (cat === 'Commute & Transport') return 'Transport';
+  if (cat === 'Food & Snacks') return 'Food';
+  if (cat === 'Retail & Groceries') return 'Shopping';
+  if (cat === 'P2P Transfers') return 'Other';
+  return CATEGORIES.some(c => c.name === cat) ? cat : 'Other';
+}
+
 function stmtFmt(n) {
   const num = Number.isFinite(n) ? n : 0;
+  if (stmtState && stmtState.currency === 'INR') {
+    return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   if (stmtState && stmtState.currency) {
     try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: stmtState.currency }).format(num); }
     catch (_e) {}
@@ -3773,12 +3790,14 @@ function renderStatementReport() {
   if (s.sourceBadge) s.sourceBadge.textContent = stmtState.sourceApp || 'Statement';
 
   const hasIssues = sumData.needsReviewCount > 0 || !sumData.reconciled;
-  const hasStatedAny = sumData.statedDebits != null || sumData.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
+  const hasStatedAny = sumData.hasStatedTotals || sumData.statedDebits != null || sumData.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
   if (s.verifyBadge) {
     s.verifyBadge.className = 'status-pill ' + (hasIssues ? 'is-warn' : 'is-good');
-    s.verifyBadge.textContent = sumData.needsReviewCount > 0
-      ? `Review ${sumData.needsReviewCount} flagged`
-      : (hasStatedAny ? (sumData.reconciled ? 'Reconciled' : 'Check totals') : 'Source verified');
+    s.verifyBadge.textContent = !sumData.reconciled
+      ? 'Reconciliation mismatch'
+      : (sumData.needsReviewCount > 0
+        ? `Review ${sumData.needsReviewCount} flagged`
+        : (hasStatedAny ? 'Reconciled ✓' : 'Source verified'));
   }
   if (s.heroPhoto) {
     const assetEl = hasIssues ? $('reportSavingsAsset') : $('reportVerifiedAsset');
@@ -3827,8 +3846,8 @@ function renderStatementReport() {
         lbl: 'PDF reconciliation',
         val: hasStatedAny
           ? (sumData.reconciled
-            ? ((sumData.statedDebits != null && sumData.statedCredits != null) ? 'Sent & Recv match' : 'Exact match')
-            : `Dr ${stmtFmt(sumData.debitDiff || 0)}${sumData.creditDiff ? ' · Cr ' + stmtFmt(sumData.creditDiff) : ''}`)
+            ? 'Reconciled ✓ (Exact match)'
+            : `Mismatch: Dr ${stmtFmt(sumData.debitDiff || 0)}${sumData.creditDiff ? ' · Cr ' + stmtFmt(sumData.creditDiff) : ''}`)
           : 'No stated total',
         cls: hasStatedAny ? (sumData.reconciled ? 'is-ok' : 'is-warn') : '',
       },
@@ -4003,6 +4022,21 @@ function renderStatementReport() {
         detail: `Excluded ${sumData.failedCount} failed, ${sumData.selfTransferCount} self-transfer, and ${sumData.duplicatesSkipped} duplicate entries from totals.`,
       });
     }
+    if (sumData.outlierP2p) {
+      notes.unshift({
+        tone: 'info',
+        title: `Everyday spend: ${stmtFmt(sumData.everydaySpend)}`,
+        detail: `Excludes single large P2P transfer of ${stmtFmt(sumData.outlierP2p.amount)} (${sumData.outlierP2p.share}% of debits) to ${sumData.outlierP2p.party}.`,
+      });
+    }
+    if (sumData.weeklyTrend && sumData.weeklyTrend.length) {
+      const wkSummary = sumData.weeklyTrend.map(w => `${w.label.split('·')[1]?.trim() || w.label}: +${stmtFmt(w.credits)} / −${stmtFmt(w.debits)}`).join(' · ');
+      notes.push({
+        tone: 'info',
+        title: `Weekly cash flow (${sumData.weeklyTrend.length} periods)`,
+        detail: wkSummary,
+      });
+    }
     for (const n of notes) {
       const box = document.createElement('div'); box.className = 'insight-item';
       const dot = document.createElement('span'); dot.className = 'insight-dot is-' + n.tone;
@@ -4068,7 +4102,7 @@ function renderStatementReport() {
 
       const tdCat = document.createElement('td');
       const selCat = document.createElement('select'); selCat.className = 'stmt-inline-select';
-      const catChoices = row.type === 'income' ? INCOME_CATEGORIES : CATEGORIES.map(c => c.name);
+      const catChoices = row.type === 'income' ? INCOME_CATEGORIES : STMT_EXPENSE_CATEGORIES;
       for (const cn of catChoices) { const o = document.createElement('option'); o.value = cn; o.textContent = cn; selCat.appendChild(o); }
       selCat.value = catChoices.includes(row.category) ? row.category : catChoices[catChoices.length - 1];
       selCat.addEventListener('change', () => { row.category = selCat.value; renderStatementReport(); });
@@ -4129,52 +4163,85 @@ function getEmbeddedImageSrc(imgId) {
   return src;
 }
 
-function exportStatementReportPdf() {
-  if (!stmtState) return;
-  const sd = stmtState.summary;
+function buildStatementReportPdfHtml(stateObj, fontUrlOverride) {
+  if (!stateObj) return '';
+  const sd = stateObj.summary;
   const hasIssues = sd.needsReviewCount > 0 || !sd.reconciled;
   const imgSrc = getEmbeddedImageSrc(hasIssues ? 'reportSavingsAsset' : 'reportVerifiedAsset');
   const donutSvg = buildInlineDonutSvgString(sd.categories, sd.totalExpense);
-  const includedRows = stmtState.transactions.filter(r => r.include);
+  const includedRows = stateObj.transactions.filter(r => r.include);
+  const fontUrl = fontUrlOverride || 'assets/NotoSans-Regular.ttf';
 
-  const pdfHasStated = sd.statedDebits != null || sd.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stmtState.sourceApp)} Statement Analysis</title>
+  const pdfHasStated = sd.hasStatedTotals || sd.statedDebits != null || sd.statedCredits != null || ((stateObj.fileReconciliations || []).length > 0);
+  const recLabel = pdfHasStated
+    ? (sd.reconciled
+      ? 'Reconciled ✓ (Exact match with statement totals)'
+      : `MISMATCH — Stated vs Parsed: Dr ${sd.statedDebits != null ? stmtFmt(sd.statedDebits) : '—'} vs ${stmtFmt(sd.totalExpense)} (Δ ${stmtFmt(sd.debitDiff || 0)})${sd.statedCredits != null ? ` · Cr ${stmtFmt(sd.statedCredits)} vs ${stmtFmt(sd.totalIncome)} (Δ ${stmtFmt(sd.creditDiff || 0)})` : ''}`)
+    : 'No stated total in PDF';
+
+  const eyebrowLabel = !sd.reconciled
+    ? `${stateObj.sourceApp} · Reconciliation Review Required`
+    : (pdfHasStated ? `${stateObj.sourceApp} · Reconciled Statement Audit` : `${stateObj.sourceApp} · Statement Audit`);
+
+  const kpiCols = sd.outlierP2p ? 5 : 4;
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stateObj.sourceApp)} Statement Analysis</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 28px; line-height: 1.45; font-size: 12.5px; }
-    .cover { display: grid; grid-template-columns: 1.5fr 1fr; border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
-    .cover-copy { padding: 20px; }
-    .cover-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #1d4ed8; margin-bottom: 4px; }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .cover img { width: 100%; height: 100%; object-fit: cover; max-height: 160px; display: block; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-    .kpi { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
-    .kpi small { font-size: 10px; color: #6b7280; text-transform: uppercase; font-weight: 700; display: block; }
-    .kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; align-items: start; }
-    .panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; }
-    .audit { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 14px; background: #f3f4f6; border-radius: 8px; margin-bottom: 16px; font-size: 11.5px; }
-    h3 { margin: 0 0 8px; font-size: 13.5px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 7px; text-align: left; }
-    th { background: #f9fafb; font-size: 10.5px; text-transform: uppercase; color: #4b5563; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pos { color: #047857; } .neg { color: #b91c1c; }
-    .donut-wrap { display: flex; gap: 14px; align-items: center; }
+    @font-face {
+      font-family: 'SpendTrackNoto';
+      src: url('${fontUrl}') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'SpendTrackNoto', 'Noto Sans', 'Segoe UI', Arial, sans-serif;
+      color: #111827; margin: 18px; line-height: 1.42; font-size: 11px;
+    }
+    .cover { display: grid; grid-template-columns: 1.6fr 1fr; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+    .cover-copy { padding: 16px 18px; }
+    .cover-eyebrow { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${sd.reconciled ? '#047857' : '#b45309'}; margin-bottom: 4px; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; max-height: 145px; display: block; }
+    .rec-alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 11px; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; }
+    .kpis { display: grid; grid-template-columns: repeat(${kpiCols}, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 10px; background: #f9fafb; }
+    .kpi small { font-size: 9px; color: #6b7280; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 2px; }
+    .kpi strong { font-size: 14px; font-variant-numeric: tabular-nums; display: block; white-space: nowrap; }
+    .kpi div { font-size: 9.5px; color: #4b5563; margin-top: 2px; }
+    .audit { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: #f3f4f6; border-radius: 8px; margin-bottom: 14px; font-size: 10.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; align-items: start; }
+    .panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
+    h3 { margin: 0 0 7px; font-size: 12.5px; color: #111827; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 5px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f9fafb; font-size: 9.5px; text-transform: uppercase; color: #4b5563; font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; }
+    .nowrap { white-space: nowrap; overflow-wrap: normal; }
+    .pos { color: #047857; font-weight: 600; }
+    .neg { color: #b91c1c; font-weight: 600; }
+    .donut-wrap { display: flex; gap: 10px; align-items: center; }
+    .donut-wrap svg { flex: 0 0 112px; width: 112px; height: 112px; }
+    .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 9.5px; }
   </style></head><body>
   <div class="cover">
     <div class="cover-copy">
-      <div class="cover-eyebrow">${escapeHtml(stmtState.sourceApp)} · Zero-Hallucination Audit</div>
+      <div class="cover-eyebrow">${escapeHtml(eyebrowLabel)}</div>
       <h1>Expense &amp; Savings Statement Report</h1>
       <div>Account holder: <strong>${escapeHtml(getOwnerName())}</strong></div>
       <div>Period: ${escapeHtml(sd.dateFrom || '—')} to ${escapeHtml(sd.dateTo || '—')} · Generated ${escapeHtml(todayISO())}</div>
     </div>
     ${imgSrc ? `<img src="${imgSrc}" alt="">` : ''}
   </div>
+  ${!sd.reconciled ? `<div class="rec-alert"><strong>Reconciliation Warning:</strong> ${escapeHtml(recLabel)}. Review flagged rows before importing.</div>` : ''}
   <div class="kpis">
-    <div class="kpi"><small>Total Expenses</small><strong>${escapeHtml(stmtFmt(sd.totalExpense))}</strong><div>${sd.debitCount} debits</div></div>
-    <div class="kpi"><small>Total Income</small><strong class="pos">${escapeHtml(stmtFmt(sd.totalIncome))}</strong><div>${sd.creditCount} credits</div></div>
-    <div class="kpi"><small>Net Savings</small><strong class="${sd.netSavings >= 0 ? 'pos' : 'neg'}">${escapeHtml((sd.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sd.netSavings)))}</strong><div>${sd.savingsRate != null ? sd.savingsRate + '% retained' : 'No credits'}</div></div>
-    <div class="kpi"><small>Avg Daily Spend</small><strong>${escapeHtml(stmtFmt(sd.avgDailySpend))}</strong><div>${sd.daySpan} day span</div></div>
+    <div class="kpi"><small>Total Credits (Received)</small><strong class="pos">${escapeHtml(stmtFmt(sd.totalIncome))}</strong><div>${sd.creditCount} credits</div></div>
+    <div class="kpi"><small>Total Debits (Sent)</small><strong>${escapeHtml(stmtFmt(sd.totalExpense))}</strong><div>${sd.debitCount} debits</div></div>
+    <div class="kpi"><small>Net Cash Flow</small><strong class="${sd.netSavings >= 0 ? 'pos' : 'neg'}">${escapeHtml((sd.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sd.netSavings)))}</strong><div>${sd.savingsRate != null ? sd.savingsRate + '% retained' : 'No credits'}</div></div>
+    <div class="kpi"><small>Transactions</small><strong>${sd.includedCount}</strong><div>${sd.daySpan}-day span · ${escapeHtml(stmtFmt(sd.avgDailySpend))}/day</div></div>
+    ${sd.outlierP2p ? `<div class="kpi"><small>Everyday Spend</small><strong>${escapeHtml(stmtFmt(sd.everydaySpend))}</strong><div>Excl. ${escapeHtml(stmtFmt(sd.outlierP2p.amount))} to ${escapeHtml(sd.outlierP2p.party)}</div></div>` : ''}
   </div>
   <div class="audit">
     <span><strong>Included:</strong> ${sd.includedCount}</span>
@@ -4182,32 +4249,76 @@ function exportStatementReportPdf() {
     <span><strong>Self-transfers skipped:</strong> ${sd.selfTransferCount}</span>
     <span><strong>Duplicates removed:</strong> ${sd.duplicatesSkipped}</span>
     <span><strong>Needs review:</strong> ${sd.needsReviewCount}</span>
-    <span><strong>Reconciliation:</strong> ${pdfHasStated ? (sd.reconciled ? 'Exact match' : 'Diff Dr ' + stmtFmt(sd.debitDiff || 0) + (sd.creditDiff ? ' / Cr ' + stmtFmt(sd.creditDiff) : '')) : 'No stated total in PDF'}</span>
+    <span><strong>Reconciliation:</strong> ${escapeHtml(recLabel)}</span>
   </div>
   <div class="grid2">
     <div class="panel">
-      <h3>Category Breakdown</h3>
+      <h3>Spending by Category</h3>
       <div class="donut-wrap">
         ${donutSvg}
-        <table style="flex:1"><tbody>
-          ${sd.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(stmtFmt(c.total))}</td><td class="num">${Math.round(c.share)}%</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
-        </tbody></table>
+        <table>
+          <colgroup><col style="width:52%"><col style="width:32%"><col style="width:16%"></colgroup>
+          <tbody>
+            ${sd.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(stmtFmt(c.total))}</td><td class="num">${Math.round(c.share)}%</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
+          </tbody>
+        </table>
       </div>
     </div>
     <div class="panel">
-      <h3>Top Merchants</h3>
-      <table><thead><tr><th>Merchant</th><th class="num">Tx</th><th class="num">Total</th></tr></thead><tbody>
-        ${sd.topMerchants.map(m => `<tr><td>${escapeHtml(m.name)}</td><td class="num">${m.count}</td><td class="num">${escapeHtml(stmtFmt(m.total))}</td></tr>`).join('') || '<tr><td colspan="3">No merchants</td></tr>'}
-      </tbody></table>
+      <h3>Top Merchants &amp; Payees</h3>
+      <table>
+        <colgroup><col style="width:56%"><col style="width:14%"><col style="width:30%"></colgroup>
+        <thead><tr><th>Merchant / Payee</th><th class="num">Tx</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          ${sd.topMerchants.map(m => `<tr><td>${escapeHtml(m.name)}</td><td class="num">${m.count}</td><td class="num">${escapeHtml(stmtFmt(m.total))}</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
+        </tbody>
+      </table>
     </div>
   </div>
-  <h3>Itemized Verified Transactions (${includedRows.length})</h3>
-  <table><thead><tr><th>Date</th><th>Type</th><th>Merchant</th><th>Category</th><th>UTR</th><th class="num">Amount</th></tr></thead><tbody>
-    ${includedRows.map(r => `<tr><td>${escapeHtml(r.date || '—')}${r.time ? ' ' + escapeHtml(r.time) : ''}</td><td>${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
-  </tbody></table>
-  <p style="margin-top:16px;font-size:10.5px;color:#6b7280">Generated 100% locally by SpendTrack. Every line reflects verbatim text extracted from the source PDF or screenshot.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Money Received (Credits by Sender)</h3>
+      <table>
+        <colgroup><col style="width:56%"><col style="width:14%"><col style="width:30%"></colgroup>
+        <thead><tr><th>Sender</th><th class="num">Tx</th><th class="num">Received</th></tr></thead>
+        <tbody>
+          ${(sd.topSenders || []).map(sr => `<tr><td>${escapeHtml(sr.name)}</td><td class="num">${sr.count}</td><td class="num pos">+${escapeHtml(stmtFmt(sr.total))}</td></tr>`).join('') || '<tr><td colspan="3">No credits in statement</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Weekly Cash Flow Trend</h3>
+      <table>
+        <colgroup><col style="width:36%"><col style="width:22%"><col style="width:21%"><col style="width:21%"></colgroup>
+        <thead><tr><th>Week</th><th class="num">Credits</th><th class="num">Debits</th><th class="num">Net</th></tr></thead>
+        <tbody>
+          ${(sd.weeklyTrend || []).map(w => `<tr><td class="nowrap">${escapeHtml(w.label.split('·')[1]?.trim() || w.label)}</td><td class="num pos">${escapeHtml(stmtFmt(w.credits))}</td><td class="num">${escapeHtml(stmtFmt(w.debits))}</td><td class="num ${w.net >= 0 ? 'pos' : 'neg'}">${w.net >= 0 ? '+' : '−'}${escapeHtml(stmtFmt(Math.abs(w.net)))}</td></tr>`).join('') || '<tr><td colspan="4">No dated rows</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <h3>Complete Itemized Transaction Ledger (${includedRows.length})</h3>
+  <table>
+    <colgroup>
+      <col style="width:15%">
+      <col style="width:8%">
+      <col style="width:29%">
+      <col style="width:17%">
+      <col style="width:17%">
+      <col style="width:14%">
+    </colgroup>
+    <thead><tr><th>Date &amp; Time</th><th>Type</th><th>Counterparty / Merchant</th><th>Category</th><th>UTR / Ref</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      ${includedRows.map(r => `<tr><td class="nowrap">${escapeHtml(r.date || '—')}${r.time ? ' ' + escapeHtml(r.time) : ''}</td><td class="nowrap">${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td class="mono nowrap">${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
+    </tbody>
+  </table>
+  <p style="margin-top:14px;font-size:9.5px;color:#6b7280">Generated 100% locally by SpendTrack. Reconciliation status: ${escapeHtml(recLabel)}.</p>
   </body></html>`;
+}
 
+function exportStatementReportPdf() {
+  if (!stmtState) return;
+  const html = buildStatementReportPdfHtml(stmtState);
   NativeBridge.printHtml(`SpendTrack_${stmtState.sourceApp.replace(/\s+/g, '_')}_Report`, html);
 }
 
@@ -4229,7 +4340,7 @@ function importVerifiedStatementRows() {
     expenses.push({
       id: Date.now() + i,
       amount: r.amount,
-      category: r.category,
+      category: r.type === 'income' ? r.category : mapStatementCategoryToLedger(r.category),
       date: r.date,
       note: `${r.party}${r.utr ? ' #' + r.utr.slice(-6) : ''}`.slice(0, 90),
       type: r.type === 'income' ? 'income' : 'expense',

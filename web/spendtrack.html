@@ -3764,15 +3764,20 @@ select option, select optgroup {
   };
 
   const CATEGORY_RULES = [
-    // Transport / Travel checked BEFORE generic words so "Kalyana Karnataka Road Transport" NEVER falls into Education
-    { category: 'Transport',         re: /\b(uber|uber india|ola|rapido|namma yatri|blusmart|indrive|cab|taxi|auto|rickshaw|metro|bmrc|bmrcl|madavara|peenya industry|visveshwaraya|dmrc|bmtc|ksrtc|kkrtc|kalyana karnataka|road transport|depot manager|redbus|abhibus|irctc|rail|train|bus|indigo|air india|spicejet|vistara|flight|petrol|diesel|fuel|hpcl|bpcl|ioc|indian oil|shell|ev charge|parking|toll|fastag|transit|commute)\b/i },
-    { category: 'Education',         re: /\b(state project monitoring|spmu|unified and university|college|university|school|tuition|semester|exam|fees|fee|udemy|coursera|edx|upgrad|scaler|byjus|unacademy|pw|physicswallah|allen|coaching|book|books|kindle|xerox|print|stationery|course|workshop|certification)\b/i },
-    { category: 'Health',            re: /\b(apollo|medplus|1mg|tata 1mg|pharmeasy|netmeds|pharmacy|medicals?|chemist|medicine|hospital|manipal|fortis|max health|clinic|doctor|diagnostic|lal path|thyrocare|lab|dentist|eye|optical|lenskart|gym|cult|cult\.fit|fitness|yoga|protein|supplement|therapy)\b/i },
-    { category: 'Bills & Utilities', re: /\b(rent|pg|hostel|electric|electricity|bescom|msedcl|tata power|power|water|bwssb|gas|indane|hp gas|bharat gas|cylinder|broadband|act fibernet|airtel|jio|vi |vodafone|bsnl|wifi|internet|recharge|postpaid|prepaid|bill|insurance|lic|emi|loan|mortgage|maintenance|municipal|property tax)\b/i },
-    { category: 'Food',              re: /\b(swiggy|zomato|zepto|blinkit|instamart|bigbasket|dmart|avenue supermarts?|more supermarket|reliance fresh|star bazaar|provision store|grocer|grocery|groceries|restaurant|cafe|coffee|starbucks|ccd|chai|tea|bakery|cake|cake mane|pizza|dominos|kfc|mcdonald|burger|subway|biryani|dosa|thali|darshini|tiffen|tiffin|vada pav|chats?|chaats?|pedha|smoky docky|vishnu grand|krishna vaibhava|guru krupa|veg|mess|canteen|food|sweets?|milk|nandini|amul|fruit|vegetable|dine|lunch|dinner|breakfast|snacks)\b/i },
-    { category: 'Shopping',          re: /\b(amazon|flipkart|myntra|ajio|nykaa|meesho|tatacliq|reliance digital|croma|apple|decathlon|ikea|zudio|westside|max fashion|h&m|zara|uniqlo|mall|shop|shopping|store|mart|electronics|shoes|clothes|fashion|accessor(?:y|ies|ie)|watch|bag|gift|bazaar)\b/i },
-    { category: 'Entertainment',     re: /\b(bookmyshow|pvr|inox|cinepolis|cinema|movie|netflix|spotify|prime|amazon prime|hotstar|jiohotstar|disney|youtube|apple music|sony liv|zee5|steam|playstation|xbox|gaming|game|concert|event|club|trip|hotel|oyorooms|oyo|airbnb|makemytrip|goibibo|agoda|resort|travel)\b/i },
+    // Commute & Transport checked first so "Kalyana Karnataka Road Transport" never falls into Education
+    { category: 'Commute & Transport', re: /\b(bmtc|bmrcl|bmrc|metro|depot|depot manager|uber|uber india|ola|rapido|namma yatri|blusmart|indrive|ksrtc|kkrtc|kalyana karnataka|road transport|redbus|abhibus|irctc|fastag|madavara|peenya industry|visveshwaraya|dmrc|cab|taxi|auto|rickshaw|rail|train|bus|indigo|air india|spicejet|vistara|flight|petrol|diesel|fuel|hpcl|bpcl|ioc|indian oil|shell|ev charge|parking|toll|transit|commute)\b/i },
+    { category: 'Education',           re: /\b(state project monitoring|spmu|unified and university|college|university|school|tuition|semester|exam|fees|fee|udemy|coursera|edx|upgrad|scaler|byjus|unacademy|pw|physicswallah|allen|coaching|book|books|kindle|xerox|print|stationery|course|workshop|certification)\b/i },
+    { category: 'Health',              re: /\b(apollo|medplus|1mg|tata 1mg|pharmeasy|netmeds|pharmacy|medicals?|chemist|medicine|hospital|manipal|fortis|max health|clinic|doctor|diagnostic|lal path|thyrocare|lab|dentist|eye|optical|lenskart|gym|cult|cult\.fit|fitness|yoga|protein|supplement|therapy)\b/i },
+    { category: 'Bills & Utilities',   re: /\b(rent|pg|hostel|electric|electricity|bescom|msedcl|tata power|power|water|bwssb|gas|indane|hp gas|bharat gas|cylinder|broadband|act fibernet|airtel|jio|vi |vodafone|bsnl|wifi|internet|recharge|postpaid|prepaid|bill|insurance|lic|emi|loan|mortgage|maintenance|municipal|property tax)\b/i },
+    { category: 'Retail & Groceries',  re: /\b(avenue supermarts?|dmart|provision|supermarket|kirana|bigbasket|blinkit|zepto|instamart|more supermarket|reliance fresh|star bazaar|grocer|grocery|groceries|mart|store|milk|nandini|amul|vegetable|fruit)\b/i },
+    { category: 'Food & Snacks',       re: /\b(tiffen|tiffin|vada pav|cake|cake mane|bakery|cafe|coffee|starbucks|ccd|restaurant|hotel|swiggy|zomato|tea|chai|sweets?|darshini|chats?|chaats?|pedha|smoky docky|vishnu grand|krishna vaibhava|guru krupa|veg|pizza|dominos|kfc|mcdonald|burger|subway|biryani|dosa|thali|mess|canteen|food|dine|lunch|dinner|breakfast|snacks)\b/i },
+    { category: 'Shopping',            re: /\b(amazon|flipkart|myntra|ajio|nykaa|meesho|tatacliq|reliance digital|croma|apple|decathlon|ikea|zudio|westside|max fashion|h&m|zara|uniqlo|mall|shop|shopping|electronics|shoes|clothes|fashion|accessor(?:y|ies|ie)|watch|bag|gift|bazaar)\b/i },
+    { category: 'Entertainment',       re: /\b(bookmyshow|pvr|inox|cinepolis|cinema|movie|netflix|spotify|prime|amazon prime|hotstar|jiohotstar|disney|youtube|apple music|sony liv|zee5|steam|playstation|xbox|gaming|game|concert|event|club|trip|oyorooms|oyo|airbnb|makemytrip|goibibo|agoda|resort|travel)\b/i },
   ];
+
+  // Commercial / business suffix detector so business names without a specific keyword stay "Other",
+  // while human names (e.g. MA ANITHA, Shreyas Gowda B N, KUMARI JYOTI) classify cleanly as "P2P Transfers".
+  const BUSINESS_HINT_RE = /\b(ltd|limited|pvt|private|llp|inc|corp|corporation|enterprises?|industries|services|solutions|technologies|systems|traders|agencies|agency|associates|consultancy|communications|electronics|hardware|textiles|jewellers|motors|travels|logistics|ventures|holdings|foundation|trust|society|govt|government|department|authority|board|centre|center|studio|salon|spa|laundry|cleaners|tailors|printers|publishers|works|factory|mill|mills|co\.?)\b/i;
 
   const INCOME_RULES = [
     { category: 'Salary & Stipend',        re: /\b(salary|stipend|payroll|paycheck|wage|neft.*sal|ach.*sal)\b/i },
@@ -3792,18 +3797,24 @@ select option, select optgroup {
   // Bank account / settlement metadata lines appearing INSIDE PhonePe and GPay blocks
   // (e.g. "Paid to Punjab National Bank 3266" inside a GPay Received block, or "Paid by XXXXXX3266" in PhonePe)
   const GREEN_MARKER_RE = /\s*\[GREEN_AMT\]\s*/g;
+  const AMBIG_RUPEE_MARKER_RE = /\s*\[AMBIG_RUPEE_OCR\]\s*/g;
   const BANK_NAME_RE = /\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small|paytm payments|airtel payments)\b/i;
   const BANK_SETTLEMENT_RE = /^(?:paid\s+by|debited\s+from|credited\s+to)\s+|^(?:paid\s+to)\s+(?:[A-Za-z&.\s]+?\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small|paytm payments|airtel payments)\b[\sA-Z*X\-\d]{0,16}|[*Xx]{3,}\d{2,6})\s*$/i;
   const GPAY_CREDIT_BANK_RE = /^paid\s+to\s+[^\n]*\b(?:bank|state bank|hdfc|icici|axis|kotak|pnb|punjab national|canara|baroda|union bank|indusind|yes bank|idfc|federal|indian bank|central bank|boi|sbi|rbl|uco|south indian|karnataka bank|au small)\b/i;
   const GPAY_DEBIT_BANK_RE = /^paid\s+by\s+/i;
   const META_LINE_RE = /^(?:transaction\s*id|upi\s*transaction\s*id|google\s*transaction\s*id|utr(?:\s*no\.?)?|ref(?:\s*no\.?)?|paid\s+by|debited\s+from|credited\s+to)\b/i;
+  const UTR_ANCHOR_RE = /(?:UPI\s*Transaction\s*ID|UTR(?:\s*No\.?)?)\s*[:#\-]?\s*(\d{12})\b/i;
 
-  function stripGreenTag(s) {
-    return String(s || '').replace(GREEN_MARKER_RE, ' ').replace(/\s{2,}/g, ' ').trim();
+  function stripInternalTags(s) {
+    return String(s || '')
+      .replace(GREEN_MARKER_RE, ' ')
+      .replace(AMBIG_RUPEE_MARKER_RE, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
   }
-  function hasGreenTag(s) {
-    return /\[GREEN_AMT\]/.test(String(s || ''));
-  }
+  function stripGreenTag(s) { return stripInternalTags(s); }
+  function hasGreenTag(s) { return /\[GREEN_AMT\]/.test(String(s || '')); }
+  function hasAmbigRupeeTag(s) { return /\[AMBIG_RUPEE_OCR\]/.test(String(s || '')); }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -3891,11 +3902,12 @@ select option, select optgroup {
   function parseAmountFromLine(line, allowBare = false) {
     const rawWithTag = String(line || '');
     const isGreen = hasGreenTag(rawWithTag);
-    const s = stripGreenTag(rawWithTag);
+    const ambigRupee = hasAmbigRupeeTag(rawWithTag);
+    const s = stripInternalTags(rawWithTag);
 
     // Zero-hallucination guard: reject currency amounts corrupted with OCR letters inside digits (e.g., ₹1O0.00)
     if (/(?:₹|Rs\.?|INR|â‚¹)\s*[0-9,]*[OoIl][0-9,OoIl]*(?:\.[0-9OoIl]{1,2})?(?=\s|$|\|)/i.test(s)) {
-      return { amount: 0, sign: '', explicit: false, isGreen, ocrAmbiguous: true, raw: s.trim() };
+      return { amount: 0, sign: '', explicit: false, isGreen, ambigRupee, ocrAmbiguous: true, raw: s.trim() };
     }
 
     // 1. Explicit currency symbol (₹ / Rs / INR / â‚¹ / € / £ / ¥)
@@ -3906,12 +3918,11 @@ select option, select optgroup {
       if (Number.isFinite(val) && val > 0 && val <= 100000000) {
         const sign = (m[1] === '-' || m[1] === '−' || m[3] === '-' || /^DR$/i.test(m[3] || '')) ? 'DR'
           : (m[1] === '+' || m[3] === '+' || /^CR$/i.test(m[3] || '')) ? 'CR' : '';
-        return { amount: Math.round(val * 100) / 100, sign, explicit: true, isGreen, raw: m[0].trim() };
+        return { amount: Math.round(val * 100) / 100, sign, explicit: true, isGreen, ambigRupee: false, raw: m[0].trim() };
       }
     }
 
     // 2. OCR-mangled ₹ prefix glued before digits on a right-side column OR standalone cell
-    //    (Latin ML Kit commonly reads ₹ as "r", "R", "t", "F", "?", or drops it completely!)
     const segs = s.split('|').map(x => x.trim()).filter(Boolean);
     const tailSeg = segs.length ? segs[segs.length - 1] : s.trim();
     const mangledRe = /^([+\-−])?\s*(?:[?rRtF₹€£¥]|Re\.?)\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(DR|CR)?$/i;
@@ -3921,7 +3932,7 @@ select option, select optgroup {
       if (Number.isFinite(val) && val > 0 && val <= 100000000) {
         const sign = (mm[1] === '-' || mm[1] === '−' || /^DR$/i.test(mm[3] || '')) ? 'DR'
           : (mm[1] === '+' || /^CR$/i.test(mm[3] || '')) ? 'CR' : '';
-        return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, raw: tailSeg };
+        return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, ambigRupee, raw: tailSeg };
       }
     }
 
@@ -3933,7 +3944,7 @@ select option, select optgroup {
       if (Number.isFinite(val) && val > 0 && val <= 100000000) {
         const sign = (cm[1] === '-' || cm[1] === '−' || /^DR$/i.test(cm[3] || '')) ? 'DR'
           : (cm[1] === '+' || /^CR$/i.test(cm[3] || '')) ? 'CR' : '';
-        return { amount: Math.round(val * 100) / 100, sign, explicit: false, isGreen, raw: cm[0].trim() };
+        return { amount: Math.round(val * 100) / 100, sign, explicit: false, isGreen, ambigRupee, raw: cm[0].trim() };
       }
     }
 
@@ -3948,15 +3959,13 @@ select option, select optgroup {
           explicit: false,
           ocrRupeeRecovered: true,
           isGreen,
+          ambigRupee,
           raw: debitCreditAmt[0].trim(),
         };
       }
     }
 
-    // 5. Bare integer/formatted amount ONLY in trusted amount positions:
-    //    - Rightmost pipe-separated column (e.g. "02 Nov, 2026 | Received from ARJUN | 300")
-    //    - Green-ink OCR cell ("300 [GREEN_AMT]")
-    //    - Standalone line inside a transaction card when allowBare === true
+    // 5. Bare integer/formatted amount ONLY in trusted amount positions
     if ((segs.length >= 2 || isGreen || allowBare) &&
         !/^(?:page|transaction\s*id|upi\s*transaction\s*id|utr|ref|paid\s+by)/i.test(tailSeg)) {
       const bareRe = /^([+\-−])?\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d{1,6}(?:\.\d{1,2})?)\s*(DR|CR)?$/i;
@@ -3969,15 +3978,14 @@ select option, select optgroup {
           if (Number.isFinite(val) && val > 0 && val <= 10000000) {
             const sign = (bm[1] === '-' || bm[1] === '−' || /^DR$/i.test(bm[3] || '')) ? 'DR'
               : (bm[1] === '+' || /^CR$/i.test(bm[3] || '')) ? 'CR' : '';
-            return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, raw: tailSeg };
+            return { amount: Math.round(val * 100) / 100, sign, explicit: false, ocrRupeeRecovered: true, isGreen, ambigRupee, raw: tailSeg };
           }
         }
       }
     }
 
-    // Check for OCR typo where ₹ followed by O/o instead of 0
     if (/(?:₹|Rs\.?|INR)\s*[0-9,]*[Oo][0-9.,]*/i.test(s)) {
-      return { amount: 0, sign: '', explicit: false, isGreen, ocrAmbiguous: true, raw: s.trim() };
+      return { amount: 0, sign: '', explicit: false, isGreen, ambigRupee, ocrAmbiguous: true, raw: s.trim() };
     }
     return null;
   }
@@ -3993,32 +4001,76 @@ select option, select optgroup {
   }
 
   function detectStatedTotals(fullText) {
-    const t = String(fullText || '');
+    const t = stripInternalTags(fullText);
+    const lines = t.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let statedDebits = null;
     let statedCredits = null;
-    // Standard summary labels (e.g. "Total Debits: ₹4,200.00")
-    const dRe = /(?:total\s+(?:debits?|debited|spent|sent|paid|outflow))\s*[:\-|]?\s*(?:₹|Rs\.?|INR)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i;
-    const cRe = /(?:total\s+(?:credits?|credited|received|inflow))\s*[:\-|]?\s*(?:₹|Rs\.?|INR)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i;
+
+    // 1. Standard explicit summary labels ("Total Debits: ₹4,200.00")
+    const dRe = /(?:total\s+(?:debits?|debited|spent|sent|paid|outflow))\s*[:\-|]?\s*[^\d\n]{0,4}([\d,]+(?:\.\d{1,2})?)/i;
+    const cRe = /(?:total\s+(?:credits?|credited|received|inflow))\s*[:\-|]?\s*[^\d\n]{0,4}([\d,]+(?:\.\d{1,2})?)/i;
     const dm = t.match(dRe);
     if (dm) statedDebits = parseFloat(dm[1].replace(/,/g, ''));
     const cm = t.match(cRe);
     if (cm) statedCredits = parseFloat(cm[1].replace(/,/g, ''));
 
-    // Google Pay PDF header summary blocks (handles dropped ₹ / pipe-separated OCR too):
-    //   "Sent\n₹5,314.70"   or   "Sent  |  5,314.70"
-    //   "Received\n₹11,630" or   "Received  |  11,630 [GREEN_AMT]"
+    // 2. Horizontal 2-row Google Pay Page 1 summary table (PDFBox & OCR row-clustered):
+    //    Row i:   "Transaction statement period  |  Sent  |  Received"  (or "Sent  |  Received")
+    //    Row i+1: "01 November 2026 - 30 November 2026  |  ₹5,314.70  |  ₹11,630"
+    if (statedDebits == null || statedCredits == null) {
+      for (let i = 0; i < Math.min(lines.length - 1, 25); i++) {
+        const hdr = lines[i];
+        if (/\bSent\b/i.test(hdr) && /\bReceived\b/i.test(hdr)) {
+          const valLine = lines[i + 1] || '';
+          const segs = valLine.split('|').map(x => x.trim()).filter(Boolean);
+          const amtSegs = [];
+          for (const seg of segs) {
+            if (/\d{4}\s*[-–—]/.test(seg) || /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(seg)) continue;
+            const am = seg.match(/^[^\d\n]{0,4}([\d,]+(?:\.\d{1,2})?)$/);
+            if (am) {
+              const v = parseFloat(am[1].replace(/,/g, ''));
+              if (Number.isFinite(v) && v >= 0) amtSegs.push(v);
+            }
+          }
+          if (amtSegs.length >= 2) {
+            const sentPos = hdr.search(/\bSent\b/i);
+            const recvPos = hdr.search(/\bReceived\b/i);
+            if (sentPos < recvPos) {
+              if (statedDebits == null) statedDebits = amtSegs[0];
+              if (statedCredits == null) statedCredits = amtSegs[1];
+            } else {
+              if (statedCredits == null) statedCredits = amtSegs[0];
+              if (statedDebits == null) statedDebits = amtSegs[1];
+            }
+            break;
+          }
+          // Fallback: scan amounts anywhere on the next line after the date range
+          const stripped = valLine.replace(/\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4}\s*[-–—]\s*\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4}/g, '');
+          const nums = [...stripped.matchAll(/[^\d\n]{0,3}([\d,]+(?:\.\d{1,2})?)/g)]
+            .map(m => parseFloat(m[1].replace(/,/g, '')))
+            .filter(v => Number.isFinite(v) && v > 0);
+          if (nums.length >= 2) {
+            if (statedDebits == null) statedDebits = nums[0];
+            if (statedCredits == null) statedCredits = nums[1];
+            break;
+          }
+        }
+      }
+    }
+
+    // 3. Vertical / inline Google Pay summary pairs: "Sent\n₹5,314.70", "Received\n₹11,630"
     if (statedDebits == null) {
-      const gpSent = t.match(/(?:^|\n)\s*Sent\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+      const gpSent = t.match(/(?:^|\n|\|)\s*Sent\s*(?:\n|\s*\|\s*|\s+)[^\d\n]{0,3}([\d,]+(?:\.\d{1,2})?)/i);
       if (gpSent) statedDebits = parseFloat(gpSent[1].replace(/,/g, ''));
     }
     if (statedCredits == null) {
-      const gpRecv = t.match(/(?:^|\n)\s*Received\s*(?:\n|\s*\|\s*|\s+)(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+      const gpRecv = t.match(/(?:^|\n|\|)\s*Received\s*(?:\n|\s*\|\s*|\s+)[^\d\n]{0,3}([\d,]+(?:\.\d{1,2})?)/i);
       if (gpRecv) statedCredits = parseFloat(gpRecv[1].replace(/,/g, ''));
     }
 
     return {
-      statedDebits: Number.isFinite(statedDebits) ? statedDebits : null,
-      statedCredits: Number.isFinite(statedCredits) ? statedCredits : null,
+      statedDebits: Number.isFinite(statedDebits) ? Math.round(statedDebits * 100) / 100 : null,
+      statedCredits: Number.isFinite(statedCredits) ? Math.round(statedCredits * 100) / 100 : null,
     };
   }
 
@@ -4034,20 +4086,29 @@ select option, select optgroup {
   }
 
   function classifyCategory(party, rawContext, isCredit) {
-    const text = `${party || ''} ${rawContext || ''}`;
+    const cleanP = String(party || '').trim();
+    const text = `${cleanP} ${rawContext || ''}`;
     if (isCredit) {
       for (const r of INCOME_RULES) if (r.re.test(text)) return r.category;
       return 'Other Income';
     }
+    for (const r of CATEGORY_RULES) if (r.re.test(cleanP)) return r.category;
     for (const r of CATEGORY_RULES) if (r.re.test(text)) return r.category;
+    // Separate person-to-person UPI transfers from generic "Other"
+    if (cleanP && !BUSINESS_HINT_RE.test(cleanP) && /^[A-Za-z][A-Za-z.\s]{1,42}$/.test(cleanP)) {
+      const words = cleanP.split(/\s+/).filter(Boolean);
+      if (words.length >= 1 && words.length <= 5 && !/^(payment|unknown|merchant|other)$/i.test(cleanP)) {
+        return 'P2P Transfers';
+      }
+    }
     return 'Other';
   }
 
   function inferIntent(party, category, rawContext) {
     const s = `${party || ''} ${category || ''} ${rawContext || ''}`;
     if (SAVINGS_RE.test(s)) return 'Savings';
-    if (['Bills & Utilities', 'Health', 'Education', 'Transport'].includes(category)) return 'Need';
-    if (category === 'Food' && /\b(grocer|bigbasket|dmart|zepto|blinkit|instamart|milk|vegetable|fruit|mess)\b/i.test(s)) return 'Need';
+    if (['Bills & Utilities', 'Health', 'Education', 'Commute & Transport', 'Transport', 'Retail & Groceries'].includes(category)) return 'Need';
+    if (category === 'Food & Snacks' && /\b(mess|canteen|tiffen|tiffin)\b/i.test(s)) return 'Need';
     return 'Want';
   }
 
@@ -4223,84 +4284,139 @@ select option, select optgroup {
       }
     }
 
-    // 3. Segment multi-transaction statements & history screenshots into verbatim blocks
+    // 3. Segment multi-transaction statements into verbatim blocks.
+    //    PRIMARY STRATEGY: Anchor on every 12-digit UPI Transaction ID / UTR when present (>= 2 UTRs),
+    //    so tightly packed rows and wrapped timestamps NEVER get merged or lose their UTR!
     const stated = detectStatedTotals(fullText);
-    const blocks = [];
-    let current = [];
     const startTriggerRe = /^(?:paid to|received from|sent to|payment to|transfer to|self transfer|money sent|money received|refund from)/i;
     const footerSummaryRe = /^(?:total\s+(?:debits?|debited|credits?|credited|spent|received|sent|inflow|outflow)|opening balance|closing balance|statement summary|summary|transaction statement period)\b/i;
 
     const isTxPartyLine = (ln) => {
-      const bare = stripGreenTag(ln);
+      const bare = stripInternalTags(ln);
       const segs = bare.split('|').map(x => x.trim()).filter(Boolean);
       return segs.some(seg => startTriggerRe.test(seg) && !BANK_SETTLEMENT_RE.test(seg));
     };
-    const isStandaloneTime = (ln) => /^\d{1,2}:\d{2}\s*(?:am|pm)?$/i.test(stripGreenTag(ln).trim());
-    const isHeaderSummaryLine = (ln) => /^(?:sent|received)$/i.test(stripGreenTag(ln).trim());
+    const isStandaloneTime = (ln) => /^\d{1,2}:\d{2}\s*(?:am|pm)?$/i.test(stripInternalTags(ln).trim());
+    const isHeaderSummaryLine = (ln) => /^(?:sent|received)$/i.test(stripInternalTags(ln).trim());
+    const isHeaderPairRow = (ln) => /\bSent\b/i.test(ln) && /\bReceived\b/i.test(ln) && !isTxPartyLine(ln);
 
+    // Pre-filter out Page 1 summary header rows so they never bleed into Transaction #1
+    const filteredLines = [];
     for (let i = 0; i < rawLines.length; i++) {
-      const line = rawLines[i];
-      const cleanLine = stripGreenTag(line);
-
-      if (footerSummaryRe.test(cleanLine)) {
-        if (current.length) { blocks.push(current); current = []; }
-        if (/^transaction statement period$/i.test(cleanLine)) {
-          let skipped = 0;
-          while (i + 1 < rawLines.length && skipped < 8) {
-            const nxt = stripGreenTag(rawLines[i + 1]);
-            const nxtIsRealTxStart = isTxPartyLine(nxt) || (
-              !!parseDateFromText(nxt) &&
-              !/\s[-–—]\s/.test(nxt) &&
-              (nxt.match(/\b20\d{2}\b/g) || []).length <= 1
-            );
-            if (nxtIsRealTxStart) break;
-            i++;
-            skipped++;
-          }
+      const cleanLine = stripInternalTags(rawLines[i]);
+      if (isHeaderPairRow(cleanLine)) {
+        // Skip "Transaction statement period | Sent | Received" AND its paired value row below
+        if (i + 1 < rawLines.length && !isTxPartyLine(rawLines[i + 1]) && !UTR_ANCHOR_RE.test(rawLines[i + 1])) {
+          i++;
         }
         continue;
       }
-
-      // Skip GPay header summary pair: "Sent" / "₹5,314.70" or "Received" / "₹11,630"
-      if (isHeaderSummaryLine(cleanLine)) {
-        if (i + 1 < rawLines.length && parseAmountFromLine(rawLines[i + 1], true)) {
-          if (current.length) { blocks.push(current); current = []; }
+      if (/^transaction statement period$/i.test(cleanLine)) {
+        let skipped = 0;
+        while (i + 1 < rawLines.length && skipped < 8) {
+          const nxt = stripInternalTags(rawLines[i + 1]);
+          const nxtIsRealTxStart = isTxPartyLine(nxt) || UTR_ANCHOR_RE.test(nxt) || (
+            !!parseDateFromText(nxt) &&
+            !/\s[-–—]\s/.test(nxt) &&
+            (nxt.match(/\b20\d{2}\b/g) || []).length <= 1
+          );
+          if (nxtIsRealTxStart) break;
           i++;
-          continue;
+          skipped++;
         }
+        continue;
+      }
+      if (isHeaderSummaryLine(cleanLine) && i + 1 < rawLines.length && parseAmountFromLine(rawLines[i + 1], true)) {
+        i++;
+        continue;
       }
       if (/^(?:sent|received)\s*(?:\|\s*)?(?:₹|Rs\.?|INR|[?rRtF€£¥])?\s*[0-9,]+(?:\.[0-9]{1,2})?$/i.test(cleanLine)) {
-        if (current.length) { blocks.push(current); current = []; }
         continue;
       }
-
       const hasDate = !!parseDateFromText(cleanLine);
       const isDateRange = hasDate && /\s[-–—]\s/.test(cleanLine) && (cleanLine.match(/\b20\d{2}\b/g) || []).length >= 2;
-      if (isDateRange) {
-        if (current.length) { blocks.push(current); current = []; }
-        continue;
-      }
-      const startsParty = isTxPartyLine(line);
-
-      // Start new card block when a new date header arrives and current block already has an amount or party
-      const currentHasAmt = current.some(l => !!parseAmountFromLine(l, true));
-      const currentHasParty = current.some(l => isTxPartyLine(l));
-      if (hasDate && !isStandaloneTime(cleanLine) && current.length >= 1 && (currentHasAmt || currentHasParty)) {
-        blocks.push(current);
-        current = [line];
-        continue;
-      }
-
-      // Start new card block when a new real "Paid to" / "Received from" appears and previous card already has an amount
-      if (startsParty && currentHasAmt) {
-        blocks.push(current);
-        current = [line];
-        continue;
-      }
-
-      current.push(line);
+      if (isDateRange) continue;
+      filteredLines.push(rawLines[i]);
     }
-    if (current.length) blocks.push(current);
+
+    const utrIndices = [];
+    for (let i = 0; i < filteredLines.length; i++) {
+      if (UTR_ANCHOR_RE.test(stripInternalTags(filteredLines[i]))) utrIndices.push(i);
+    }
+
+    const blocks = [];
+    if (utrIndices.length >= 2) {
+      // UTR-ANCHORED SEGMENTATION: 100% immune to tightly packed dates & wrapped timestamps
+      let prevEnd = -1;
+      for (let u = 0; u < utrIndices.length; u++) {
+        const uIdx = utrIndices[u];
+        const nextUIdx = u + 1 < utrIndices.length ? utrIndices[u + 1] : filteredLines.length;
+
+        // Walk backward from uIdx (up to 6 lines, never past prevEnd) to include party, wrapped name, time, and date
+        let start = uIdx;
+        const minStart = Math.max(prevEnd + 1, uIdx - 6);
+        for (let k = uIdx - 1; k >= minStart; k--) {
+          const ln = stripInternalTags(filteredLines[k]);
+          if (footerSummaryRe.test(ln)) break;
+          if (BANK_SETTLEMENT_RE.test(ln) && !isTxPartyLine(ln)) break;
+          start = k;
+          // Stop right after capturing the row's date line (if it's not a standalone time)
+          if (parseDateFromText(ln) && !isStandaloneTime(ln)) break;
+        }
+
+        // Walk forward from uIdx (up to 3 lines, stopping BEFORE the next transaction's start!)
+        let end = uIdx;
+        const maxEnd = Math.min(nextUIdx - 1, uIdx + 3);
+        for (let k = uIdx + 1; k <= maxEnd; k++) {
+          const ln = stripInternalTags(filteredLines[k]);
+          if (footerSummaryRe.test(ln)) break;
+          if (isTxPartyLine(ln)) break;
+          if (parseDateFromText(ln) && !isStandaloneTime(ln)) break;
+          // Only attach tail metadata (bank settlement line, standalone time, or trailing DEBIT/CREDIT/amount line)
+          const isBankTail = BANK_SETTLEMENT_RE.test(ln) || GPAY_CREDIT_BANK_RE.test(ln) || GPAY_DEBIT_BANK_RE.test(ln);
+          const isStandaloneAmt = /^(?:(?:DEBIT|CREDIT)\s*(?:\|\s*)?)?[+\-−]?\s*(?:₹|Rs\.?|INR|â‚¹|€|£|¥|[?rRtF])?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:DR|CR)?$/i.test(ln);
+          if (isBankTail || isStandaloneAmt || isStandaloneTime(ln)) {
+            end = k;
+            // After a standalone amount or PhonePe "Paid by XXXXXX3266" when we already have an amount, stop
+            const sliceHasAmt = filteredLines.slice(start, end + 1).some(x => !!parseAmountFromLine(x, true));
+            if (isStandaloneAmt || (isBankTail && sliceHasAmt && k + 1 <= maxEnd && !/^[+\-−]?\s*(?:₹|Rs\.?|INR|€|£|¥)?\s*\d[\d,]*(?:\.\d{1,2})?$/i.test(stripInternalTags(filteredLines[k + 1])))) {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+        prevEnd = end;
+        blocks.push(filteredLines.slice(start, end + 1));
+      }
+    } else {
+      // Fallback block segmentation for screenshots/receipts without 12-digit UTRs
+      let current = [];
+      for (let i = 0; i < filteredLines.length; i++) {
+        const line = filteredLines[i];
+        const cleanLine = stripInternalTags(line);
+        if (footerSummaryRe.test(cleanLine)) {
+          if (current.length) { blocks.push(current); current = []; }
+          continue;
+        }
+        const hasDate = !!parseDateFromText(cleanLine);
+        const startsParty = isTxPartyLine(line);
+        const currentHasAmt = current.some(l => !!parseAmountFromLine(l, true));
+        const currentHasParty = current.some(l => isTxPartyLine(l));
+        if (hasDate && !isStandaloneTime(cleanLine) && current.length >= 1 && (currentHasAmt || currentHasParty)) {
+          blocks.push(current);
+          current = [line];
+          continue;
+        }
+        if (startsParty && currentHasAmt) {
+          blocks.push(current);
+          current = [line];
+          continue;
+        }
+        current.push(line);
+      }
+      if (current.length) blocks.push(current);
+    }
 
     // 4. Parse each verbatim block strictly without guessing
     let carriedDate = null;
@@ -4454,7 +4570,8 @@ select option, select optgroup {
       if (!dateInfo) reasons.push('Date missing — please enter');
       else if (dateInfo.inferredYear) reasons.push('Year assumed from current year');
       else if (inheritedDate) reasons.push('Date inherited from row above');
-      if (!amtInfo.explicit && !amtInfo.isGreen && !amtInfo.ocrRupeeRecovered) reasons.push('Currency symbol missing — verify amount');
+      if (amtInfo.ambigRupee) reasons.push('Possible ₹→2/7 OCR misread — verify amount');
+      else if (!amtInfo.explicit && !amtInfo.isGreen && !amtInfo.ocrRupeeRecovered) reasons.push('Currency symbol missing — verify amount');
       if (!directionClear) reasons.push('Debit/Credit ambiguous — verify type');
 
       const category = classifyCategory(party, nonBankText, isCredit);
@@ -4463,6 +4580,8 @@ select option, select optgroup {
         date: dateInfo ? dateInfo.iso : '',
         time: txTime,
         amount: amtInfo.amount,
+        amountExplicit: !!amtInfo.explicit,
+        ambigRupee: !!amtInfo.ambigRupee,
         type: isCredit ? 'income' : 'expense',
         directionReason: directionReason || (isCredit ? 'Credit' : 'Debit'),
         party,
@@ -4475,7 +4594,7 @@ select option, select optgroup {
         sourceMethod: fileObj.method || 'text',
         status: isFailed ? 'FAILED' : isPending ? 'PENDING' : isSelf ? 'SELF_TRANSFER' : 'SUCCESS',
         include: !(isFailed || isPending || isSelf),
-        confidence: reasons.length === 0 ? 'high' : (reasons.length === 1 && !reasons[0].includes('missing') && !reasons[0].includes('ambiguous') ? 'medium' : 'needs-review'),
+        confidence: reasons.length === 0 ? 'high' : (reasons.length === 1 && !reasons[0].includes('missing') && !reasons[0].includes('ambiguous') && !reasons[0].includes('OCR misread') ? 'medium' : 'needs-review'),
         reviewReasons: reasons,
         evidence: cleanBlk.join(' | ').slice(0, 280),
       });
@@ -4520,6 +4639,7 @@ select option, select optgroup {
       if (hasStated) {
         const dDiff = parsed.stated.statedDebits != null ? Math.round((fDr - parsed.stated.statedDebits) * 100) / 100 : null;
         const cDiff = parsed.stated.statedCredits != null ? Math.round((fCr - parsed.stated.statedCredits) * 100) / 100 : null;
+        const isRec = (dDiff == null || Math.abs(dDiff) <= 0.01) && (cDiff == null || Math.abs(cDiff) <= 0.01);
         fileReconciliations.push({
           name: f.name || 'file',
           sourceApp: parsed.sourceApp,
@@ -4529,7 +4649,7 @@ select option, select optgroup {
           parsedCredits: fCr,
           debitDiff: dDiff,
           creditDiff: cDiff,
-          reconciled: (dDiff == null || Math.abs(dDiff) < 0.05) && (cDiff == null || Math.abs(cDiff) < 0.05),
+          reconciled: isRec,
         });
       }
 
@@ -4608,6 +4728,44 @@ select option, select optgroup {
       return (b.time || '').localeCompare(a.time || '');
     });
 
+    // Hard Reconciliation Validation Gate:
+    // If parsed totals differ from Page 1 stated Sent/Received by > ₹0.01, NEVER allow Needs review = 0!
+    // Emit an explicit warning and flag suspicious candidate rows (e.g., leading 7/2 OCR inflation or missing UTR).
+    const preSum = summarizeRows(deduped, { statedDebits, statedCredits, duplicatesSkipped, fileReconciliations });
+    if (!preSum.reconciled && (preSum.statedDebits != null || preSum.statedCredits != null || fileReconciliations.some(fr => !fr.reconciled))) {
+      const parts = [];
+      if (preSum.debitDiff != null && Math.abs(preSum.debitDiff) > 0.01) {
+        parts.push(`Debits: Stated ₹${preSum.statedDebits.toLocaleString('en-IN', { minimumFractionDigits: 2 })} vs Parsed ₹${preSum.totalExpense.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (Δ ${preSum.debitDiff >= 0 ? '+' : '−'}₹${Math.abs(preSum.debitDiff).toLocaleString('en-IN', { minimumFractionDigits: 2 })})`);
+      }
+      if (preSum.creditDiff != null && Math.abs(preSum.creditDiff) > 0.01) {
+        parts.push(`Credits: Stated ₹${preSum.statedCredits.toLocaleString('en-IN', { minimumFractionDigits: 2 })} vs Parsed ₹${preSum.totalIncome.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (Δ ${preSum.creditDiff >= 0 ? '+' : '−'}₹${Math.abs(preSum.creditDiff).toLocaleString('en-IN', { minimumFractionDigits: 2 })})`);
+      }
+      if (parts.length) {
+        warnings.unshift(`Reconciliation mismatch — ${parts.join(' · ')}. Check highlighted rows below.`);
+      }
+      const hasAnyUtr = deduped.some(r => !!r.utr);
+      let flaggedAny = 0;
+      for (const r of deduped) {
+        if (!r.include) continue;
+        const amtStr = String(r.amount);
+        const suspectLead72 = (!r.amountExplicit && /^[27]\d+/.test(amtStr)) || r.ambigRupee;
+        const missingUtr = hasAnyUtr && !r.utr;
+        if (suspectLead72 || missingUtr) {
+          r.confidence = 'needs-review';
+          const msg = suspectLead72 ? 'Possible ₹→2/7 OCR inflation (reconciliation mismatch)' : 'Missing 12-digit UTR';
+          if (!(r.reviewReasons || []).includes(msg)) r.reviewReasons = [...(r.reviewReasons || []), msg];
+          flaggedAny++;
+        }
+      }
+      if (flaggedAny === 0 && deduped.length) {
+        const biggest = deduped.filter(r => r.include).sort((a, b) => b.amount - a.amount)[0];
+        if (biggest) {
+          biggest.confidence = 'needs-review';
+          biggest.reviewReasons = [...(biggest.reviewReasons || []), 'Statement totals do not reconcile — verify amount'];
+        }
+      }
+    }
+
     const summary = summarizeRows(deduped, { statedDebits, statedCredits, duplicatesSkipped, fileReconciliations });
     return {
       sourceApp: sourceApps.size === 1 ? [...sourceApps][0] : (sourceApps.size > 1 ? 'PhonePe & GPay' : 'Statement'),
@@ -4639,7 +4797,9 @@ select option, select optgroup {
     const merchantMap = new Map();
     const senderMap = new Map();
     const dayMap = new Map();
+    const weekMap = new Map();
     const dates = [];
+    let largestP2p = null;
 
     for (const r of rows) {
       if (r.status === 'FAILED') failedCount++;
@@ -4648,7 +4808,21 @@ select option, select optgroup {
       if (r.confidence === 'needs-review') needsReviewCount++;
       if (!r.include) continue;
 
-      if (r.date) dates.push(r.date);
+      if (r.date) {
+        dates.push(r.date);
+        const dNum = parseInt(r.date.slice(8, 10), 10) || 1;
+        const wkIdx = Math.floor((dNum - 1) / 7);
+        const ym = r.date.slice(0, 7);
+        const wkKey = `${ym}-W${wkIdx + 1}`;
+        const wStart = pad2(wkIdx * 7 + 1);
+        const wEnd = pad2(Math.min(31, (wkIdx + 1) * 7));
+        const prevW = weekMap.get(wkKey) || { key: wkKey, label: `${ym} · Days ${wStart}–${wEnd}`, credits: 0, debits: 0, count: 0 };
+        if (r.type === 'income') prevW.credits += r.amount;
+        else prevW.debits += r.amount;
+        prevW.count += 1;
+        weekMap.set(wkKey, prevW);
+      }
+
       if (r.type === 'income') {
         totalIncome += r.amount;
         creditCount++;
@@ -4668,6 +4842,10 @@ select option, select optgroup {
         merchantMap.set(mk, prevM);
         if (r.date) dayMap.set(r.date, (dayMap.get(r.date) || 0) + r.amount);
 
+        if (r.category === 'P2P Transfers' && (!largestP2p || r.amount > largestP2p.amount)) {
+          largestP2p = { party: r.party, amount: r.amount, date: r.date };
+        }
+
         if (r.intent === 'Savings') savingsTxTotal += r.amount;
         else if (r.intent === 'Need') needsTotal += r.amount;
         else wantsTotal += r.amount;
@@ -4683,7 +4861,22 @@ select option, select optgroup {
       share: totalExpense > 0 ? (total / totalExpense) * 100 : 0,
     })).sort((a, b) => b.total - a.total);
     const topMerchants = [...merchantMap.values()].sort((a, b) => b.total - a.total).slice(0, 8);
-    const topSenders = [...senderMap.values()].sort((a, b) => b.total - a.total).slice(0, 6);
+    const topSenders = [...senderMap.values()].sort((a, b) => b.total - a.total);
+    const weeklyTrend = [...weekMap.values()].sort((a, b) => a.key.localeCompare(b.key)).map(w => ({
+      label: w.label,
+      credits: Math.round(w.credits * 100) / 100,
+      debits: Math.round(w.debits * 100) / 100,
+      net: Math.round((w.credits - w.debits) * 100) / 100,
+      count: w.count,
+    }));
+
+    // Everyday Spend excludes a single outlier P2P transfer if it exceeds 40% of total debits
+    const outlierP2p = (largestP2p && totalExpense > 0 && (largestP2p.amount / totalExpense) > 0.40)
+      ? { ...largestP2p, share: Math.round((largestP2p.amount / totalExpense) * 100) }
+      : null;
+    const everydaySpend = outlierP2p
+      ? Math.round((totalExpense - outlierP2p.amount) * 100) / 100
+      : Math.round(totalExpense * 100) / 100;
 
     let peakDay = null;
     for (const [date, total] of dayMap.entries()) {
@@ -4697,15 +4890,18 @@ select option, select optgroup {
     const debitDiff = meta.statedDebits != null ? Math.round((totalExpense - meta.statedDebits) * 100) / 100 : null;
     const creditDiff = meta.statedCredits != null ? Math.round((totalIncome - meta.statedCredits) * 100) / 100 : null;
     const fileRecs = meta.fileReconciliations || [];
+    const hasStatedTotals = debitDiff != null || creditDiff != null || fileRecs.length > 0;
     const reconciled = fileRecs.length > 0 && debitDiff == null && creditDiff == null
       ? fileRecs.every(fr => fr.reconciled)
-      : (debitDiff == null || Math.abs(debitDiff) < 0.05) && (creditDiff == null || Math.abs(creditDiff) < 0.05);
+      : (debitDiff == null || Math.abs(debitDiff) <= 0.01) && (creditDiff == null || Math.abs(creditDiff) <= 0.01);
 
     return {
       totalExpense: Math.round(totalExpense * 100) / 100,
       totalIncome: Math.round(totalIncome * 100) / 100,
       netSavings: Math.round(netSavings * 100) / 100,
       savingsRate,
+      everydaySpend,
+      outlierP2p,
       debitCount,
       creditCount,
       includedCount: debitCount + creditCount,
@@ -4725,10 +4921,12 @@ select option, select optgroup {
       categories,
       topMerchants,
       topSenders,
+      weeklyTrend,
       statedDebits: meta.statedDebits ?? null,
       statedCredits: meta.statedCredits ?? null,
       debitDiff,
       creditDiff,
+      hasStatedTotals,
       reconciled,
     };
   }
@@ -8511,8 +8709,25 @@ const STMT_SAMPLE_TEXT = [
 
 let stmtState = null;
 
+const STMT_EXPENSE_CATEGORIES = [
+  'Commute & Transport', 'Food & Snacks', 'Retail & Groceries',
+  'P2P Transfers', 'Education', 'Health', 'Bills & Utilities',
+  'Shopping', 'Entertainment', 'Other',
+];
+
+function mapStatementCategoryToLedger(cat) {
+  if (cat === 'Commute & Transport') return 'Transport';
+  if (cat === 'Food & Snacks') return 'Food';
+  if (cat === 'Retail & Groceries') return 'Shopping';
+  if (cat === 'P2P Transfers') return 'Other';
+  return CATEGORIES.some(c => c.name === cat) ? cat : 'Other';
+}
+
 function stmtFmt(n) {
   const num = Number.isFinite(n) ? n : 0;
+  if (stmtState && stmtState.currency === 'INR') {
+    return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   if (stmtState && stmtState.currency) {
     try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: stmtState.currency }).format(num); }
     catch (_e) {}
@@ -8672,12 +8887,14 @@ function renderStatementReport() {
   if (s.sourceBadge) s.sourceBadge.textContent = stmtState.sourceApp || 'Statement';
 
   const hasIssues = sumData.needsReviewCount > 0 || !sumData.reconciled;
-  const hasStatedAny = sumData.statedDebits != null || sumData.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
+  const hasStatedAny = sumData.hasStatedTotals || sumData.statedDebits != null || sumData.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
   if (s.verifyBadge) {
     s.verifyBadge.className = 'status-pill ' + (hasIssues ? 'is-warn' : 'is-good');
-    s.verifyBadge.textContent = sumData.needsReviewCount > 0
-      ? `Review ${sumData.needsReviewCount} flagged`
-      : (hasStatedAny ? (sumData.reconciled ? 'Reconciled' : 'Check totals') : 'Source verified');
+    s.verifyBadge.textContent = !sumData.reconciled
+      ? 'Reconciliation mismatch'
+      : (sumData.needsReviewCount > 0
+        ? `Review ${sumData.needsReviewCount} flagged`
+        : (hasStatedAny ? 'Reconciled ✓' : 'Source verified'));
   }
   if (s.heroPhoto) {
     const assetEl = hasIssues ? $('reportSavingsAsset') : $('reportVerifiedAsset');
@@ -8726,8 +8943,8 @@ function renderStatementReport() {
         lbl: 'PDF reconciliation',
         val: hasStatedAny
           ? (sumData.reconciled
-            ? ((sumData.statedDebits != null && sumData.statedCredits != null) ? 'Sent & Recv match' : 'Exact match')
-            : `Dr ${stmtFmt(sumData.debitDiff || 0)}${sumData.creditDiff ? ' · Cr ' + stmtFmt(sumData.creditDiff) : ''}`)
+            ? 'Reconciled ✓ (Exact match)'
+            : `Mismatch: Dr ${stmtFmt(sumData.debitDiff || 0)}${sumData.creditDiff ? ' · Cr ' + stmtFmt(sumData.creditDiff) : ''}`)
           : 'No stated total',
         cls: hasStatedAny ? (sumData.reconciled ? 'is-ok' : 'is-warn') : '',
       },
@@ -8902,6 +9119,21 @@ function renderStatementReport() {
         detail: `Excluded ${sumData.failedCount} failed, ${sumData.selfTransferCount} self-transfer, and ${sumData.duplicatesSkipped} duplicate entries from totals.`,
       });
     }
+    if (sumData.outlierP2p) {
+      notes.unshift({
+        tone: 'info',
+        title: `Everyday spend: ${stmtFmt(sumData.everydaySpend)}`,
+        detail: `Excludes single large P2P transfer of ${stmtFmt(sumData.outlierP2p.amount)} (${sumData.outlierP2p.share}% of debits) to ${sumData.outlierP2p.party}.`,
+      });
+    }
+    if (sumData.weeklyTrend && sumData.weeklyTrend.length) {
+      const wkSummary = sumData.weeklyTrend.map(w => `${w.label.split('·')[1]?.trim() || w.label}: +${stmtFmt(w.credits)} / −${stmtFmt(w.debits)}`).join(' · ');
+      notes.push({
+        tone: 'info',
+        title: `Weekly cash flow (${sumData.weeklyTrend.length} periods)`,
+        detail: wkSummary,
+      });
+    }
     for (const n of notes) {
       const box = document.createElement('div'); box.className = 'insight-item';
       const dot = document.createElement('span'); dot.className = 'insight-dot is-' + n.tone;
@@ -8967,7 +9199,7 @@ function renderStatementReport() {
 
       const tdCat = document.createElement('td');
       const selCat = document.createElement('select'); selCat.className = 'stmt-inline-select';
-      const catChoices = row.type === 'income' ? INCOME_CATEGORIES : CATEGORIES.map(c => c.name);
+      const catChoices = row.type === 'income' ? INCOME_CATEGORIES : STMT_EXPENSE_CATEGORIES;
       for (const cn of catChoices) { const o = document.createElement('option'); o.value = cn; o.textContent = cn; selCat.appendChild(o); }
       selCat.value = catChoices.includes(row.category) ? row.category : catChoices[catChoices.length - 1];
       selCat.addEventListener('change', () => { row.category = selCat.value; renderStatementReport(); });
@@ -9028,52 +9260,85 @@ function getEmbeddedImageSrc(imgId) {
   return src;
 }
 
-function exportStatementReportPdf() {
-  if (!stmtState) return;
-  const sd = stmtState.summary;
+function buildStatementReportPdfHtml(stateObj, fontUrlOverride) {
+  if (!stateObj) return '';
+  const sd = stateObj.summary;
   const hasIssues = sd.needsReviewCount > 0 || !sd.reconciled;
   const imgSrc = getEmbeddedImageSrc(hasIssues ? 'reportSavingsAsset' : 'reportVerifiedAsset');
   const donutSvg = buildInlineDonutSvgString(sd.categories, sd.totalExpense);
-  const includedRows = stmtState.transactions.filter(r => r.include);
+  const includedRows = stateObj.transactions.filter(r => r.include);
+  const fontUrl = fontUrlOverride || 'assets/NotoSans-Regular.ttf';
 
-  const pdfHasStated = sd.statedDebits != null || sd.statedCredits != null || ((stmtState.fileReconciliations || []).length > 0);
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stmtState.sourceApp)} Statement Analysis</title>
+  const pdfHasStated = sd.hasStatedTotals || sd.statedDebits != null || sd.statedCredits != null || ((stateObj.fileReconciliations || []).length > 0);
+  const recLabel = pdfHasStated
+    ? (sd.reconciled
+      ? 'Reconciled ✓ (Exact match with statement totals)'
+      : `MISMATCH — Stated vs Parsed: Dr ${sd.statedDebits != null ? stmtFmt(sd.statedDebits) : '—'} vs ${stmtFmt(sd.totalExpense)} (Δ ${stmtFmt(sd.debitDiff || 0)})${sd.statedCredits != null ? ` · Cr ${stmtFmt(sd.statedCredits)} vs ${stmtFmt(sd.totalIncome)} (Δ ${stmtFmt(sd.creditDiff || 0)})` : ''}`)
+    : 'No stated total in PDF';
+
+  const eyebrowLabel = !sd.reconciled
+    ? `${stateObj.sourceApp} · Reconciliation Review Required`
+    : (pdfHasStated ? `${stateObj.sourceApp} · Reconciled Statement Audit` : `${stateObj.sourceApp} · Statement Audit`);
+
+  const kpiCols = sd.outlierP2p ? 5 : 4;
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(stateObj.sourceApp)} Statement Analysis</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 28px; line-height: 1.45; font-size: 12.5px; }
-    .cover { display: grid; grid-template-columns: 1.5fr 1fr; border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
-    .cover-copy { padding: 20px; }
-    .cover-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #1d4ed8; margin-bottom: 4px; }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .cover img { width: 100%; height: 100%; object-fit: cover; max-height: 160px; display: block; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-    .kpi { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
-    .kpi small { font-size: 10px; color: #6b7280; text-transform: uppercase; font-weight: 700; display: block; }
-    .kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; align-items: start; }
-    .panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; }
-    .audit { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 14px; background: #f3f4f6; border-radius: 8px; margin-bottom: 16px; font-size: 11.5px; }
-    h3 { margin: 0 0 8px; font-size: 13.5px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 7px; text-align: left; }
-    th { background: #f9fafb; font-size: 10.5px; text-transform: uppercase; color: #4b5563; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pos { color: #047857; } .neg { color: #b91c1c; }
-    .donut-wrap { display: flex; gap: 14px; align-items: center; }
+    @font-face {
+      font-family: 'SpendTrackNoto';
+      src: url('${fontUrl}') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'SpendTrackNoto', 'Noto Sans', 'Segoe UI', Arial, sans-serif;
+      color: #111827; margin: 18px; line-height: 1.42; font-size: 11px;
+    }
+    .cover { display: grid; grid-template-columns: 1.6fr 1fr; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+    .cover-copy { padding: 16px 18px; }
+    .cover-eyebrow { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${sd.reconciled ? '#047857' : '#b45309'}; margin-bottom: 4px; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; max-height: 145px; display: block; }
+    .rec-alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 11px; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; }
+    .kpis { display: grid; grid-template-columns: repeat(${kpiCols}, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 10px; background: #f9fafb; }
+    .kpi small { font-size: 9px; color: #6b7280; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 2px; }
+    .kpi strong { font-size: 14px; font-variant-numeric: tabular-nums; display: block; white-space: nowrap; }
+    .kpi div { font-size: 9.5px; color: #4b5563; margin-top: 2px; }
+    .audit { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: #f3f4f6; border-radius: 8px; margin-bottom: 14px; font-size: 10.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; align-items: start; }
+    .panel { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
+    h3 { margin: 0 0 7px; font-size: 12.5px; color: #111827; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 5px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f9fafb; font-size: 9.5px; text-transform: uppercase; color: #4b5563; font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; }
+    .nowrap { white-space: nowrap; overflow-wrap: normal; }
+    .pos { color: #047857; font-weight: 600; }
+    .neg { color: #b91c1c; font-weight: 600; }
+    .donut-wrap { display: flex; gap: 10px; align-items: center; }
+    .donut-wrap svg { flex: 0 0 112px; width: 112px; height: 112px; }
+    .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 9.5px; }
   </style></head><body>
   <div class="cover">
     <div class="cover-copy">
-      <div class="cover-eyebrow">${escapeHtml(stmtState.sourceApp)} · Zero-Hallucination Audit</div>
+      <div class="cover-eyebrow">${escapeHtml(eyebrowLabel)}</div>
       <h1>Expense &amp; Savings Statement Report</h1>
       <div>Account holder: <strong>${escapeHtml(getOwnerName())}</strong></div>
       <div>Period: ${escapeHtml(sd.dateFrom || '—')} to ${escapeHtml(sd.dateTo || '—')} · Generated ${escapeHtml(todayISO())}</div>
     </div>
     ${imgSrc ? `<img src="${imgSrc}" alt="">` : ''}
   </div>
+  ${!sd.reconciled ? `<div class="rec-alert"><strong>Reconciliation Warning:</strong> ${escapeHtml(recLabel)}. Review flagged rows before importing.</div>` : ''}
   <div class="kpis">
-    <div class="kpi"><small>Total Expenses</small><strong>${escapeHtml(stmtFmt(sd.totalExpense))}</strong><div>${sd.debitCount} debits</div></div>
-    <div class="kpi"><small>Total Income</small><strong class="pos">${escapeHtml(stmtFmt(sd.totalIncome))}</strong><div>${sd.creditCount} credits</div></div>
-    <div class="kpi"><small>Net Savings</small><strong class="${sd.netSavings >= 0 ? 'pos' : 'neg'}">${escapeHtml((sd.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sd.netSavings)))}</strong><div>${sd.savingsRate != null ? sd.savingsRate + '% retained' : 'No credits'}</div></div>
-    <div class="kpi"><small>Avg Daily Spend</small><strong>${escapeHtml(stmtFmt(sd.avgDailySpend))}</strong><div>${sd.daySpan} day span</div></div>
+    <div class="kpi"><small>Total Credits (Received)</small><strong class="pos">${escapeHtml(stmtFmt(sd.totalIncome))}</strong><div>${sd.creditCount} credits</div></div>
+    <div class="kpi"><small>Total Debits (Sent)</small><strong>${escapeHtml(stmtFmt(sd.totalExpense))}</strong><div>${sd.debitCount} debits</div></div>
+    <div class="kpi"><small>Net Cash Flow</small><strong class="${sd.netSavings >= 0 ? 'pos' : 'neg'}">${escapeHtml((sd.netSavings >= 0 ? '+' : '−') + stmtFmt(Math.abs(sd.netSavings)))}</strong><div>${sd.savingsRate != null ? sd.savingsRate + '% retained' : 'No credits'}</div></div>
+    <div class="kpi"><small>Transactions</small><strong>${sd.includedCount}</strong><div>${sd.daySpan}-day span · ${escapeHtml(stmtFmt(sd.avgDailySpend))}/day</div></div>
+    ${sd.outlierP2p ? `<div class="kpi"><small>Everyday Spend</small><strong>${escapeHtml(stmtFmt(sd.everydaySpend))}</strong><div>Excl. ${escapeHtml(stmtFmt(sd.outlierP2p.amount))} to ${escapeHtml(sd.outlierP2p.party)}</div></div>` : ''}
   </div>
   <div class="audit">
     <span><strong>Included:</strong> ${sd.includedCount}</span>
@@ -9081,32 +9346,76 @@ function exportStatementReportPdf() {
     <span><strong>Self-transfers skipped:</strong> ${sd.selfTransferCount}</span>
     <span><strong>Duplicates removed:</strong> ${sd.duplicatesSkipped}</span>
     <span><strong>Needs review:</strong> ${sd.needsReviewCount}</span>
-    <span><strong>Reconciliation:</strong> ${pdfHasStated ? (sd.reconciled ? 'Exact match' : 'Diff Dr ' + stmtFmt(sd.debitDiff || 0) + (sd.creditDiff ? ' / Cr ' + stmtFmt(sd.creditDiff) : '')) : 'No stated total in PDF'}</span>
+    <span><strong>Reconciliation:</strong> ${escapeHtml(recLabel)}</span>
   </div>
   <div class="grid2">
     <div class="panel">
-      <h3>Category Breakdown</h3>
+      <h3>Spending by Category</h3>
       <div class="donut-wrap">
         ${donutSvg}
-        <table style="flex:1"><tbody>
-          ${sd.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(stmtFmt(c.total))}</td><td class="num">${Math.round(c.share)}%</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
-        </tbody></table>
+        <table>
+          <colgroup><col style="width:52%"><col style="width:32%"><col style="width:16%"></colgroup>
+          <tbody>
+            ${sd.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(stmtFmt(c.total))}</td><td class="num">${Math.round(c.share)}%</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
+          </tbody>
+        </table>
       </div>
     </div>
     <div class="panel">
-      <h3>Top Merchants</h3>
-      <table><thead><tr><th>Merchant</th><th class="num">Tx</th><th class="num">Total</th></tr></thead><tbody>
-        ${sd.topMerchants.map(m => `<tr><td>${escapeHtml(m.name)}</td><td class="num">${m.count}</td><td class="num">${escapeHtml(stmtFmt(m.total))}</td></tr>`).join('') || '<tr><td colspan="3">No merchants</td></tr>'}
-      </tbody></table>
+      <h3>Top Merchants &amp; Payees</h3>
+      <table>
+        <colgroup><col style="width:56%"><col style="width:14%"><col style="width:30%"></colgroup>
+        <thead><tr><th>Merchant / Payee</th><th class="num">Tx</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          ${sd.topMerchants.map(m => `<tr><td>${escapeHtml(m.name)}</td><td class="num">${m.count}</td><td class="num">${escapeHtml(stmtFmt(m.total))}</td></tr>`).join('') || '<tr><td colspan="3">No debits</td></tr>'}
+        </tbody>
+      </table>
     </div>
   </div>
-  <h3>Itemized Verified Transactions (${includedRows.length})</h3>
-  <table><thead><tr><th>Date</th><th>Type</th><th>Merchant</th><th>Category</th><th>UTR</th><th class="num">Amount</th></tr></thead><tbody>
-    ${includedRows.map(r => `<tr><td>${escapeHtml(r.date || '—')}${r.time ? ' ' + escapeHtml(r.time) : ''}</td><td>${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td>${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
-  </tbody></table>
-  <p style="margin-top:16px;font-size:10.5px;color:#6b7280">Generated 100% locally by SpendTrack. Every line reflects verbatim text extracted from the source PDF or screenshot.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Money Received (Credits by Sender)</h3>
+      <table>
+        <colgroup><col style="width:56%"><col style="width:14%"><col style="width:30%"></colgroup>
+        <thead><tr><th>Sender</th><th class="num">Tx</th><th class="num">Received</th></tr></thead>
+        <tbody>
+          ${(sd.topSenders || []).map(sr => `<tr><td>${escapeHtml(sr.name)}</td><td class="num">${sr.count}</td><td class="num pos">+${escapeHtml(stmtFmt(sr.total))}</td></tr>`).join('') || '<tr><td colspan="3">No credits in statement</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Weekly Cash Flow Trend</h3>
+      <table>
+        <colgroup><col style="width:36%"><col style="width:22%"><col style="width:21%"><col style="width:21%"></colgroup>
+        <thead><tr><th>Week</th><th class="num">Credits</th><th class="num">Debits</th><th class="num">Net</th></tr></thead>
+        <tbody>
+          ${(sd.weeklyTrend || []).map(w => `<tr><td class="nowrap">${escapeHtml(w.label.split('·')[1]?.trim() || w.label)}</td><td class="num pos">${escapeHtml(stmtFmt(w.credits))}</td><td class="num">${escapeHtml(stmtFmt(w.debits))}</td><td class="num ${w.net >= 0 ? 'pos' : 'neg'}">${w.net >= 0 ? '+' : '−'}${escapeHtml(stmtFmt(Math.abs(w.net)))}</td></tr>`).join('') || '<tr><td colspan="4">No dated rows</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <h3>Complete Itemized Transaction Ledger (${includedRows.length})</h3>
+  <table>
+    <colgroup>
+      <col style="width:15%">
+      <col style="width:8%">
+      <col style="width:29%">
+      <col style="width:17%">
+      <col style="width:17%">
+      <col style="width:14%">
+    </colgroup>
+    <thead><tr><th>Date &amp; Time</th><th>Type</th><th>Counterparty / Merchant</th><th>Category</th><th>UTR / Ref</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      ${includedRows.map(r => `<tr><td class="nowrap">${escapeHtml(r.date || '—')}${r.time ? ' ' + escapeHtml(r.time) : ''}</td><td class="nowrap">${r.type === 'income' ? 'Credit' : 'Debit'}</td><td>${escapeHtml(r.party)}</td><td>${escapeHtml(r.category)}</td><td class="mono nowrap">${escapeHtml(r.utr || '—')}</td><td class="num ${r.type === 'income' ? 'pos' : ''}">${r.type === 'income' ? '+' : ''}${escapeHtml(stmtFmt(r.amount))}</td></tr>`).join('') || '<tr><td colspan="6">No included transactions</td></tr>'}
+    </tbody>
+  </table>
+  <p style="margin-top:14px;font-size:9.5px;color:#6b7280">Generated 100% locally by SpendTrack. Reconciliation status: ${escapeHtml(recLabel)}.</p>
   </body></html>`;
+}
 
+function exportStatementReportPdf() {
+  if (!stmtState) return;
+  const html = buildStatementReportPdfHtml(stmtState);
   NativeBridge.printHtml(`SpendTrack_${stmtState.sourceApp.replace(/\s+/g, '_')}_Report`, html);
 }
 
@@ -9128,7 +9437,7 @@ function importVerifiedStatementRows() {
     expenses.push({
       id: Date.now() + i,
       amount: r.amount,
-      category: r.category,
+      category: r.type === 'income' ? r.category : mapStatementCategoryToLedger(r.category),
       date: r.date,
       note: `${r.party}${r.utr ? ' #' + r.utr.slice(-6) : ''}`.slice(0, 90),
       type: r.type === 'income' ? 'income' : 'expense',

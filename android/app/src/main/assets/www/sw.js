@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendtrack-v1.2.0-updated-r5';
+const CACHE_NAME = 'spendtrack-v1.2.0-updated-r6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './app.js',
   './icon.svg',
   './manifest.webmanifest',
+  './assets/NotoSans-Regular.ttf',
   './assets/hero-editorial.jpg',
   './assets/feature-analytics.jpg',
   './assets/feature-goals.jpg',

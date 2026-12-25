@@ -47,7 +47,7 @@ test('PhonePe multi-line PDF with failed, self-transfer, and lakh formatting', (
   assert.strictEqual(res.summary.debitDiff, 0);
   assert.strictEqual(res.summary.creditDiff, 0);
   const swiggy = res.transactions.find(t => /Swiggy/i.test(t.party));
-  assert.ok(swiggy && swiggy.category === 'Food' && swiggy.utr === '635600000002');
+  assert.ok(swiggy && swiggy.category === 'Food & Snacks' && swiggy.utr === '635600000002');
 });
 
 // 2. Overlapping multi-screenshot deduplication by UTR
@@ -180,7 +180,7 @@ test('Keeps distinct PhonePe payments on the same day with same merchant & amoun
   assert.strictEqual(res.duplicatesSkipped, 0);
   assert.strictEqual(res.summary.totalExpense, 36);
   assert.strictEqual(res.transactions[0].party, 'BMTC');
-  assert.strictEqual(res.transactions[0].category, 'Transport');
+  assert.strictEqual(res.transactions[0].category, 'Commute & Transport');
   assert.strictEqual(res.transactions[0].time, '20:08');
   assert.strictEqual(res.transactions[1].time, '17:50');
 });
@@ -218,7 +218,7 @@ test('Rejoins wrapped multi-line PhonePe merchant names and strips DEBIT/₹', (
   const sp = res.transactions.find(r => r.utr === '384224458751');
   const md = res.transactions.find(r => r.utr === '239057564670');
   assert.strictEqual(kk.party, 'KALYANA KARNATAKA ROAD TRANSPORT CORPORATION');
-  assert.strictEqual(kk.category, 'Transport');
+  assert.strictEqual(kk.category, 'Commute & Transport');
   assert.strictEqual(sp.party, 'STATE PROJECT MONITORING UNIT UNIFIED AND UNIVERSITY COLLEGE');
   assert.strictEqual(sp.category, 'Education');
   assert.strictEqual(md.party, 'MADHU MEDICALS');
@@ -386,7 +386,7 @@ test('Detects Credit via green ink and Paid to Bank settlement even when verb is
   assert.strictEqual(cr.amount, 1500);
   assert.strictEqual(dr.type, 'expense');
   assert.strictEqual(dr.amount, 18);
-  assert.strictEqual(dr.category, 'Transport');
+  assert.strictEqual(dr.category, 'Commute & Transport');
 });
 
 // 16. Smart category separation: BMTC/Metro/KKRTC -> Transport vs SPMU/University -> Education vs SIP -> Savings
@@ -400,10 +400,10 @@ test('Distinguishes BMTC/Metro/KKRTC as Transport, SPMU University as Education,
   ];
   const res = P.analyzeBatch([{ name: 'smart_cat.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
   assert.strictEqual(res.transactions.length, 5);
-  assert.strictEqual(res.transactions.find(r => r.utr === '221353883745').category, 'Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '221353883745').category, 'Commute & Transport');
   assert.strictEqual(res.transactions.find(r => r.utr === '384224458751').category, 'Education');
-  assert.strictEqual(res.transactions.find(r => r.utr === '645035590067').category, 'Transport');
-  assert.strictEqual(res.transactions.find(r => r.utr === '976138942694').category, 'Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '645035590067').category, 'Commute & Transport');
+  assert.strictEqual(res.transactions.find(r => r.utr === '976138942694').category, 'Commute & Transport');
   assert.strictEqual(res.transactions.find(r => r.utr === '976138949999').intent, 'Savings');
   assert.strictEqual(res.summary.savingsTxTotal, 2000);
 });
@@ -422,6 +422,91 @@ test('Populates both topSenders (Credits) and topMerchants (Debits)', () => {
   assert.strictEqual(res.summary.topSenders[0].count, 2);
   assert.strictEqual(res.summary.topMerchants.length, 1);
   assert.strictEqual(res.summary.topMerchants[0].name, 'BMTC');
+});
+
+// 18. Horizontal 2-row GPay Page 1 header ("Transaction statement period | Sent | Received") + Hard Reconciliation Gate
+test('Parses horizontal 2-row GPay Page 1 totals and flags OCR 2/7 inflation via hard gate', () => {
+  const lines = [
+    'Transaction statement period  |  Sent  |  Received',
+    '01 November 2026 - 30 November 2026  |  ₹3,506.00  |  ₹3,600',
+    'Date & time  |  Transaction details  |  Amount',
+    '04 Nov, 2026  |  Paid to BMTC  |  76 [AMBIG_RUPEE_OCR]',
+    '10:56 AM  |  UPI Transaction ID: 667430727053',
+    'Paid by Punjab National Bank 3266',
+    '26 Nov, 2026  |  Paid to MA ANITHA  |  23,500 [AMBIG_RUPEE_OCR]',
+    '08:53 AM  |  UPI Transaction ID: 633046413652',
+    'Paid by Punjab National Bank 3266',
+    '26 Nov, 2026  |  Received from ARJUN VITHAL KAMBAR  |  23,600 [GREEN_AMT] [AMBIG_RUPEE_OCR]',
+    '08:49 AM  |  UPI Transaction ID: 889054435941',
+    'Paid to Punjab National Bank 3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'ocr_inflated.pdf', kind: 'pdf', method: 'pdf-ocr', lines }], []);
+  assert.strictEqual(res.statedDebits, 3506);
+  assert.strictEqual(res.statedCredits, 3600);
+  assert.strictEqual(res.summary.reconciled, false);
+  assert.ok(res.summary.needsReviewCount >= 3, 'Hard gate must flag suspicious OCR rows');
+  assert.ok(res.warnings.some(w => /Reconciliation mismatch/i.test(w)), 'Missing reconciliation warning');
+});
+
+// 19. Dedicated categories: Retail & Groceries vs Food & Snacks vs P2P Transfers vs Commute & Transport
+test('Categorizes Retail & Groceries, Food & Snacks, P2P Transfers, and Commute & Transport accurately', () => {
+  const lines = [
+    '12 Nov, 2026  |  Paid to AVENUE SUPERMARTS LTD  |  ₹45',
+    '12:55 PM  |  UPI Transaction ID: 668201509067',
+    'Paid by Punjab National Bank 3266',
+    '27 Nov, 2026  |  Paid to SHREE RAGAVENDRA PROVISION STORE  |  ₹5',
+    '08:34 PM  |  UPI Transaction ID: 633116118007',
+    'Paid by Punjab National Bank 3266',
+    '15 Nov, 2026  |  Paid to SRI GURU KRUPA TIFFEN CENTER  |  ₹250',
+    '08:15 AM  |  UPI Transaction ID: 668525690907',
+    'Paid by Punjab National Bank 3266',
+    '26 Nov, 2026  |  Paid to MA ANITHA  |  ₹3,500',
+    '08:53 AM  |  UPI Transaction ID: 633046413652',
+    'Paid by Punjab National Bank 3266',
+    '04 Nov, 2026  |  Paid to Shreyas Gowda B N  |  ₹40',
+    '09:15 PM  |  UPI Transaction ID: 630819226203',
+    'Paid by Punjab National Bank 3266',
+    '12 Nov, 2026  |  Paid to KUMARI JYOTI  |  ₹25',
+    '08:26 PM  |  UPI Transaction ID: 668200246863',
+    'Paid by Punjab National Bank 3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'cats.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.transactions.find(r => r.utr === '668201509067').category, 'Retail & Groceries');
+  assert.strictEqual(res.transactions.find(r => r.utr === '633116118007').category, 'Retail & Groceries');
+  assert.strictEqual(res.transactions.find(r => r.utr === '668525690907').category, 'Food & Snacks');
+  assert.strictEqual(res.transactions.find(r => r.utr === '633046413652').category, 'P2P Transfers');
+  assert.strictEqual(res.transactions.find(r => r.utr === '630819226203').category, 'P2P Transfers');
+  assert.strictEqual(res.transactions.find(r => r.utr === '668200246863').category, 'P2P Transfers');
+  assert.ok(res.summary.outlierP2p && res.summary.outlierP2p.party === 'MA ANITHA');
+  assert.strictEqual(res.summary.everydaySpend, 365);
+});
+
+// 20. UTR-anchored extraction recovers tightly packed rows + wrapped timestamp UTR
+test('UTR-anchored extraction preserves tightly packed BMTC rows and wrapped timestamp UTR', () => {
+  const lines = [
+    '11 Nov, 2026  |  Paid to BMTC  |  ₹58',
+    '09:34 AM  |  UPI Transaction ID: 668136740512',
+    'Paid by Punjab National Bank 3266',
+    '11 Nov, 2026  |  Paid to BMTC  |  ₹10',
+    '11:00 AM  |  UPI Transaction ID: 668173134281',
+    'Paid by Punjab National Bank 3266',
+    '14 Nov, 2026  |  Paid to BMTC  |  ₹10',
+    '02:44 PM  |  UPI Transaction ID: 631819843033',
+    'Paid by Punjab National Bank 3266',
+    '27 Nov, 2026  |  Received from GANGAMMA A K  |  ₹200',
+    '01:17',
+    'PM  |  UPI Transaction ID: 485393609921',
+    'Paid to Punjab National Bank 3266',
+  ];
+  const res = P.analyzeBatch([{ name: 'packed.pdf', kind: 'pdf', method: 'pdf-text', lines }], []);
+  assert.strictEqual(res.transactions.length, 4);
+  assert.ok(res.transactions.every(r => /^\d{12}$/.test(r.utr)), 'Blank UTR detected!');
+  const g = res.transactions.find(r => r.utr === '485393609921');
+  assert.strictEqual(g.party, 'GANGAMMA A K');
+  assert.strictEqual(g.type, 'income');
+  assert.strictEqual(g.amount, 200);
+  assert.ok(res.transactions.some(r => r.utr === '668173134281' && r.amount === 10));
+  assert.ok(res.transactions.some(r => r.utr === '631819843033' && r.amount === 10));
 });
 
 console.log(`\nALL ${passed} STATEMENT PARSER TESTS PASSED`);
